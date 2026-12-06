@@ -72,7 +72,7 @@ Ausführlich: [docs/anleitung.md](docs/anleitung.md).
 | Sperrliste | Sperrliste des Systems | eigene Liste der App (Einstellungen › Gesperrte Nummern); gilt nur für Anrufe über die Rosenweg-Nummer |
 | Rechte | Adressbuch, Anrufprotokoll, Telefon | nur Mikrofon, Benachrichtigungen, Vollbild. Rechte aus früheren Versionen gibt die App ab Android 13 selbst zurück |
 | Anrufe | Android-Anruffenster | eigenes Anruffenster und Vollbild-Benachrichtigung in der App |
-| Einstellungen | gehören der Person, liegen über Rosenweg Gerät auf der Anlage | bleiben auf dem Handy |
+| Einstellungen | gehören der Person, liegen über Rosenweg Gerät auf der Anlage – samt den gesperrten Nummern (Android-Sperrliste), die beim Abmelden am Telefon geleert werden. Dauert das Laden länger als einen Augenblick, steht solange ein Wartebildschirm | bleiben auf dem Handy |
 | Abmelden | Konto abgemeldet, Anrufliste gelöscht | im Menü oder im Portal; die App fragt regelmässig nach, ob der Zugang noch gilt |
 
 Auf dem eigenen Handy bittet die App um eine Ausnahme von der Akku-Optimierung, sonst beendet Android die Registrierung. Keepalive alle 45 s und Registrierung alle 10 Minuten, damit eine tote Verbindung schnell auffällt.
