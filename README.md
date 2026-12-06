@@ -66,7 +66,7 @@ Ausführlich: [docs/anleitung.md](docs/anleitung.md).
 |---|---|---|
 | Anmeldung | gilt die Anmeldung von Rosenweg Gerät (Karte am Sperrbildschirm, PIN) | eigene Anmeldung dieser App über den gemeinsamen Anmeldeschirm (Karte oder Rosenweg-Konto, keine PIN); bis zu 20 Sitzungen pro Person |
 | Zugang | von Rosenweg Gerät nach dem Anmelden, je Gerät und Person | eigener fester SIP-Zugang dieses Handys von der Anlage |
-| Verbindung | im Rosenweg-WLAN | SIP über TLS, auch über 3G/4G/5G und VPN |
+| Verbindung | im Rosenweg-WLAN; ausser Haus über den Tunnel ins Haus, den Rosenweg Gerät aufbaut (auch im Mobilfunk) | SIP über TLS, auch über 3G/4G/5G und VPN |
 | Android-Telefon | Standard-Telefon-App mit eigenem Anrufkonto für die persönliche Nummer | **nicht** im Android-Telefonie-Framework, nur Rosenweg-Telefonie in der App: keine Standard-App, kein Anrufkonto, sieht keine Mobilfunk-Anrufe, schreibt nichts ins Anrufprotokoll |
 | Anrufe | Android-Anruffenster | eigenes Anruffenster und Vollbild-Benachrichtigung in der App |
 | Einstellungen | gehören der Person, liegen über Rosenweg Gerät auf der Anlage | bleiben auf dem Handy |
