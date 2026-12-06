@@ -69,8 +69,8 @@ class MainActivity : SimpleActivity() {
         // Rosenweg (Regel 7): Einstellungen der angemeldeten Person von der Anlage
         // Dauert das laenger als einen Augenblick, liegt solange ein Wartebildschirm darueber
         // (Grundsatz Stefan 6.12.2026). Nach recreate() nicht nochmals.
-        if (savedInstanceState == null) AnlageEinstellungen.abgleichenMitAnzeige(this) { recreate() }
-        else AnlageEinstellungen.abgleichen(this) { recreate() }
+        if (savedInstanceState == null) org.fossify.phone.helpers.Warteschirm.abgleichen(this) { recreate() }
+        else AnlageEinstellungen.abgleichen(this, uebernommen = { recreate() })
         setupOptionsMenu()
         refreshMenuItems()
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.mainTabsHolder))
