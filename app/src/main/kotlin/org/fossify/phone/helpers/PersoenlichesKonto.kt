@@ -285,6 +285,9 @@ object PersoenlichesKonto {
             return
         }
         Receiver.personName = b.getString("name")
+        // Ausser Haus baut Rosenweg Geraet einen Tunnel ins Haus auf: darueber darf sich die
+        // persoenliche Nummer anmelden (auch im Mobilfunk). Ohne Tunnel bleibt es beim WLAN.
+        if (!p.getBoolean(Settings.PREF_VPN, false)) p.edit().putBoolean(Settings.PREF_VPN, true).commit()
         val gleich = p.getBoolean(VERWALTET, false) && neu.all { (k, v) -> p.getString(k, "") == v }
         if (gleich) {
             Receiver.engine(app).register()
