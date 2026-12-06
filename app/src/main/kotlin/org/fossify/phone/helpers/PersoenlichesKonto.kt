@@ -285,6 +285,9 @@ object PersoenlichesKonto {
             return
         }
         Receiver.personName = b.getString("name")
+        // Einstellungen samt Sperrliste der Person gleich holen, nicht erst beim Oeffnen der App:
+        // gesperrte Nummern muessen ab dem Anmelden gelten.
+        if (!p.getBoolean(VERWALTET, false)) AnlageEinstellungen.abgleichen(app)
         // Ausser Haus baut Rosenweg Geraet einen Tunnel ins Haus auf: darueber darf sich die
         // persoenliche Nummer anmelden (auch im Mobilfunk). Ohne Tunnel bleibt es beim WLAN.
         if (!p.getBoolean(Settings.PREF_VPN, false)) p.edit().putBoolean(Settings.PREF_VPN, true).commit()
@@ -313,6 +316,8 @@ object PersoenlichesKonto {
 
     private fun vergessen(app: Context) {
         val p = prefs(app)
+        // Abgemeldet: die Sperrliste der Person bleibt nicht am geteilten Telefon (sie liegt auf der Anlage)
+        if (p.getBoolean(VERWALTET, false)) AnlageEinstellungen.sperrlisteLeeren(app)
         Receiver.personName = null
         val hatte = p.getString(Settings.PREF_USERNAME, "").orEmpty().isNotEmpty()
         try {

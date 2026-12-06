@@ -69,7 +69,7 @@ Ausführlich: [docs/anleitung.md](docs/anleitung.md).
 | Verbindung | im Rosenweg-WLAN; ausser Haus über den Tunnel ins Haus, den Rosenweg Gerät aufbaut (auch im Mobilfunk) | SIP über TLS, auch über 3G/4G/5G und VPN |
 | Android-Telefon | Standard-Telefon-App mit eigenem Anrufkonto für die persönliche Nummer | **nicht** im Android-Telefonie-Framework, nur Rosenweg-Telefonie in der App: keine Standard-App, kein Anrufkonto, sieht keine Mobilfunk-Anrufe, schreibt nichts ins Anrufprotokoll |
 | Anrufe | Android-Anruffenster | eigenes Anruffenster und Vollbild-Benachrichtigung in der App |
-| Einstellungen | gehören der Person, liegen über Rosenweg Gerät auf der Anlage | bleiben auf dem Handy |
+| Einstellungen | gehören der Person, liegen über Rosenweg Gerät auf der Anlage – samt den gesperrten Nummern (Android-Sperrliste), die beim Abmelden am Telefon geleert werden. Dauert das Laden länger als einen Augenblick, steht solange ein Wartebildschirm | bleiben auf dem Handy |
 | Abmelden | Konto abgemeldet, Anrufliste gelöscht | im Menü oder im Portal; die App fragt regelmässig nach, ob der Zugang noch gilt |
 
 Auf dem eigenen Handy bittet die App um eine Ausnahme von der Akku-Optimierung, sonst beendet Android die Registrierung. Keepalive alle 45 s und Registrierung alle 10 Minuten, damit eine tote Verbindung schnell auffällt.
