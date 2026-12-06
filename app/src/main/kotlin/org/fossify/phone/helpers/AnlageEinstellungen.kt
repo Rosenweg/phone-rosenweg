@@ -21,6 +21,15 @@ import org.json.JSONObject
  *   die hiesige hochgeladen (es gilt die zuletzt geaenderte Fassung);
  * - jede Aenderung geht kurz danach hoch;
  * - Geraetebezogenes bleibt auf dem Geraet.
+ *
+ * Grundsatz (Stefan 6.12.2026): ALLE Einstellungen gehoeren ins Backend, auch solche, die
+ * nicht in den Prefs der App liegen. Darum geht die Sperrliste (gesperrte Nummern) mit: sie
+ * liegt in Android selbst (BlockedNumberContract), blieb sonst am geteilten Telefon fuer die
+ * naechste Person stehen und fehlte der Person am naechsten Telefon. Sie reist als Menge
+ * [Sperrliste.SCHLUESSEL] in denselben Werten mit; beim Abmelden wird sie am Telefon geleert.
+ *
+ * Dauert der Abgleich laenger als einen Augenblick, zeigt [Warteschirm.abgleichen] solange einen
+ * Wartebildschirm im Aussehen des Anmeldeschirms.
  */
 object AnlageEinstellungen {
     private const val TAG = "AnlageEinstellungen"
@@ -28,10 +37,14 @@ object AnlageEinstellungen {
     private const val STAND = "rosenweg_anlage_einstellungen"
     private const val LOKAL_GEAENDERT = "lokal_geaendert"
     private const val VERZOEGERUNG_MS = 3000L
+    /** Wie lange eigene Aenderungen an der Sperrliste noch als "nicht von der Person" gelten. */
+    private const val STILL_NACH_MS = 1000L
 
     private val hand = Handler(Looper.getMainLooper())
     private var hoerer: SharedPreferences.OnSharedPreferenceChangeListener? = null // stark halten
     @Volatile private var uebernehmeGerade = false
+    private var sperrBeobachter: android.database.ContentObserver? = null
+    private var sendeLauf: Runnable? = null
 
     private val GERAET = listOf(
         "widget", "last_", "_last", "app_run_count", "was_", "tree_uri", "sd_card", "otg",
@@ -45,16 +58,25 @@ object AnlageEinstellungen {
         return GERAET.any { k.contains(it) }
     }
 
-    /** Beim Start aufrufen. [uebernommen] laeuft auf dem Haupt-Thread (z.B. recreate()). */
-    fun abgleichen(ctx: Context, uebernommen: (() -> Unit)? = null) {
+    /**
+     * Beim Start aufrufen. [uebernommen] laeuft auf dem Haupt-Thread (z.B. recreate()), wenn die
+     * Fassung der Anlage uebernommen wurde; [fertig] immer, sobald der Abgleich durch ist (auch
+     * nach Fehlern). Sichtbar mit Wartebildschirm: [Warteschirm.abgleichen].
+     */
+    fun abgleichen(ctx: Context, fertig: (() -> Unit)? = null, uebernommen: (() -> Unit)? = null) {
         val app = ctx.applicationContext
         val prefs = app.getSharedPreferences("Prefs", Context.MODE_PRIVATE)
         beobachten(app, prefs)
         Thread {
-            try {
-                if (holen(app, prefs) && uebernommen != null) hand.post(uebernommen)
+            val neu = try {
+                holen(app, prefs)
             } catch (e: Exception) {
                 Log.w(TAG, "Abgleich: $e")
+                false
+            }
+            hand.post {
+                fertig?.invoke()
+                if (neu) uebernommen?.invoke()
             }
         }.start()
     }
@@ -78,7 +100,9 @@ object AnlageEinstellungen {
             if (oben < lokal || oben == 0L) senden(ctx, prefs)
             return false
         }
-        uebernehmen(prefs, JSONObject(b.getString("werte") ?: "{}"))
+        val werte = JSONObject(b.getString("werte") ?: "{}")
+        uebernehmen(prefs, werte)
+        still { Sperrliste.setzen(ctx, Sperrliste.ausWerten(werte)) }
         stand(ctx).edit().putLong(LOKAL_GEAENDERT, oben).apply()
         Log.i(TAG, "Einstellungen von der Anlage uebernommen")
         return true
@@ -90,7 +114,7 @@ object AnlageEinstellungen {
             val e = prefs.edit()
             prefs.all.keys.filter { !istGeraetebezogen(it) && !werte.has(it) }.forEach { e.remove(it) }
             for (k in werte.keys()) {
-                if (istGeraetebezogen(k)) continue
+                if (istGeraetebezogen(k) || k == Sperrliste.SCHLUESSEL) continue
                 val w = werte.getJSONObject(k)
                 when (w.getString("t")) {
                     "b" -> e.putBoolean(k, w.getBoolean("v"))
@@ -110,9 +134,28 @@ object AnlageEinstellungen {
         }
     }
 
+    /** [tun] aendert die Sperrliste selbst: der Beobachter soll das nicht als Aenderung der Person hochladen. */
+    private fun still(tun: () -> Unit) {
+        uebernehmeGerade = true
+        try {
+            tun()
+        } finally {
+            hand.postDelayed({ uebernehmeGerade = false }, STILL_NACH_MS)   // der Beobachter meldet verzoegert
+        }
+    }
+
+    /** Beim Abmelden: die Sperrliste gehoert der Person und bleibt nicht am geteilten Telefon. */
+    fun sperrlisteLeeren(ctx: Context) {
+        val app = ctx.applicationContext
+        sendeLauf?.let { hand.removeCallbacks(it) }   // kein Hochladen der geleerten Liste
+        stand(app).edit().remove(LOKAL_GEAENDERT).apply()
+        Thread { still { Sperrliste.setzen(app, emptySet()) } }.start()
+    }
+
     private fun beobachten(ctx: Context, prefs: SharedPreferences) {
         if (hoerer != null) return
         val senden = Runnable { Thread { senden(ctx, prefs) }.start() }
+        sendeLauf = senden
         hoerer = SharedPreferences.OnSharedPreferenceChangeListener { _, k ->
             if (uebernehmeGerade || k == null || istGeraetebezogen(k)) return@OnSharedPreferenceChangeListener
             stand(ctx).edit().putLong(LOKAL_GEAENDERT, System.currentTimeMillis()).apply()
@@ -120,6 +163,23 @@ object AnlageEinstellungen {
             hand.postDelayed(senden, VERZOEGERUNG_MS)
         }
         prefs.registerOnSharedPreferenceChangeListener(hoerer)
+        if (sperrBeobachter == null) {
+            try {
+                val b = object : android.database.ContentObserver(hand) {
+                    override fun onChange(selbst: Boolean) {
+                        if (uebernehmeGerade) return
+                        stand(ctx).edit().putLong(LOKAL_GEAENDERT, System.currentTimeMillis()).apply()
+                        hand.removeCallbacks(senden)
+                        hand.postDelayed(senden, VERZOEGERUNG_MS)
+                    }
+                }
+                ctx.contentResolver.registerContentObserver(
+                    android.provider.BlockedNumberContract.BlockedNumbers.CONTENT_URI, true, b)
+                sperrBeobachter = b
+            } catch (e: Exception) {
+                Log.i(TAG, "Sperrliste beobachten: ${e.javaClass.simpleName}")
+            }
+        }
     }
 
     private fun senden(ctx: Context, prefs: SharedPreferences) {
@@ -141,6 +201,7 @@ object AnlageEinstellungen {
                 else -> continue
             })
         }
+        Sperrliste.inWerte(ctx, werte)
         val b = rufen(ctx, "einstellungen_senden", Bundle().apply {
             putLong("geaendert", geaendert)
             putString("werte", werte.toString())
