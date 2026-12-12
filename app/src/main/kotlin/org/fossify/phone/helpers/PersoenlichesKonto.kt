@@ -53,7 +53,14 @@ object PersoenlichesKonto {
         ctx.getSharedPreferences(ctx.packageName + "_preferences", Context.MODE_PRIVATE)
 
     /** Rosenweg Geraet installiert (geteiltes Telefon)? */
-    fun geraetDa(ctx: Context): Boolean = try {
+    /**
+     * Play-Fassung (Flavor gplay, Stefan 12.12.2026): immer wie ein privates Handy. Ihr Manifest hat
+     * weder Telecom-Bausteine noch Rechte aufs Adressbuch/Anrufprotokoll (app/src/gplay/AndroidManifest.xml);
+     * die geteilten Telefone bekommen die foss-Fassung aus dem Katalog.
+     */
+    fun playFassung(ctx: Context): Boolean = ctx.resources.getBoolean(org.fossify.phone.R.bool.is_google_play_build)
+
+    fun geraetDa(ctx: Context): Boolean = if (playFassung(ctx)) false else try {
         ctx.packageManager.resolveContentProvider(AnlageVerlauf.AUTHORITY, 0) != null
     } catch (e: Exception) {
         false

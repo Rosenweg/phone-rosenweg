@@ -137,9 +137,15 @@ detekt {
     allRules = false
 }
 
+// Rosenweg Play-Fassung (Flavor gplay, wie Uhr und Kontakte): kein Rosenweg Updater, Apps aus Google Play
+// duerfen sich nicht selbst installieren (REQUEST_INSTALL_PACKAGES). cloud bringt ihn transitiv mit.
+configurations.configureEach {
+    if (name.startsWith("gplay")) exclude(group = "ch.rosenweg4303", module = "updater")
+}
+
 dependencies {
-    // Rosenweg Updater (ohne Geraet: alle Rosenweg-Apps aus dem Katalog der Anlage aktualisieren)
-    implementation("ch.rosenweg4303:updater:0.1.10")
+    // Rosenweg Updater (ohne Geraet: alle Rosenweg-Apps aus dem Katalog der Anlage aktualisieren), nur foss
+    "fossImplementation"("ch.rosenweg4303:updater:0.1.10")
     // Anmeldung auf dem eigenen Handy: gemeinsamer Anmeldeschirm (Karte oder Rosenweg-Konto)
     implementation("ch.rosenweg4303:cloud:0.15.3")
     implementation(libs.fossify.commons)

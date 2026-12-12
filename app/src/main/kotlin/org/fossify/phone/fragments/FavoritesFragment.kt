@@ -16,7 +16,6 @@ import org.fossify.commons.extensions.hasPermission
 import org.fossify.commons.extensions.underlineText
 import org.fossify.commons.helpers.Converters
 import org.fossify.commons.helpers.MyContactsContentProvider
-import org.fossify.commons.helpers.PERMISSION_READ_CONTACTS
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.helpers.VIEW_TYPE_GRID
 import org.fossify.commons.models.contacts.Contact
@@ -46,7 +45,7 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
     }
 
     override fun setupFragment() {
-        val placeholderResId = if (context.hasPermission(PERMISSION_READ_CONTACTS)) {
+        val placeholderResId = if (NurNextcloud.darfLesen(context)) {
             R.string.no_contacts_found
         } else {
             R.string.could_not_access_contacts
@@ -118,7 +117,7 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
 
     /** Rosenweg: privates Handy - Favoriten kommen aus der Nextcloud (Stern in Rosenweg Kontakte). */
     private fun leerPrivatErklaeren() {
-        if (!NurNextcloud.aktiv(context) || !context.hasPermission(PERMISSION_READ_CONTACTS)) return
+        if (!NurNextcloud.aktiv(context)) return
         ensureBackgroundThread {
             val z = NurNextcloud.zustand(context)
             activity?.runOnUiThread {

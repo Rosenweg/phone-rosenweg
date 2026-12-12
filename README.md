@@ -68,6 +68,9 @@ Ausführlich: [docs/anleitung.md](docs/anleitung.md).
 | Zugang | von Rosenweg Gerät nach dem Anmelden, je Gerät und Person | eigener fester SIP-Zugang dieses Handys von der Anlage |
 | Verbindung | im Rosenweg-WLAN; ausser Haus über den Tunnel ins Haus, den Rosenweg Gerät aufbaut (auch im Mobilfunk) | SIP über TLS, auch über 3G/4G/5G und VPN |
 | Android-Telefon | Standard-Telefon-App mit eigenem Anrufkonto für die persönliche Nummer | **nicht** im Android-Telefonie-Framework, nur Rosenweg-Telefonie in der App: keine Standard-App, kein Anrufkonto, sieht keine Mobilfunk-Anrufe, schreibt nichts ins Anrufprotokoll |
+| Kontakte | Android-Adressbuch (Nextcloud-Konto von Rosenweg Kontakte, Telefonbuch der Siedlung) | **nur aus Rosenweg Kontakte**, über deren Provider (Recht `ch.rosenweg4303.permission.KONTAKTE`, nur Rosenweg-Signatur). Kein Zugriff aufs Telefonbuch des Handys (kein `READ_CONTACTS`); die Kontakte liegen auch nicht im Android-Adressbuch |
+| Sperrliste | Sperrliste des Systems | eigene Liste der App (Einstellungen › Gesperrte Nummern); gilt nur für Anrufe über die Rosenweg-Nummer |
+| Rechte | Adressbuch, Anrufprotokoll, Telefon | nur Mikrofon, Benachrichtigungen, Vollbild. Rechte aus früheren Versionen gibt die App ab Android 13 selbst zurück |
 | Anrufe | Android-Anruffenster | eigenes Anruffenster und Vollbild-Benachrichtigung in der App |
 | Einstellungen | gehören der Person, liegen über Rosenweg Gerät auf der Anlage | bleiben auf dem Handy |
 | Abmelden | Konto abgemeldet, Anrufliste gelöscht | im Menü oder im Portal; die App fragt regelmässig nach, ob der Zugang noch gilt |
@@ -83,6 +86,7 @@ Auf einem geteilten Telefon gibt es zwei SIP-Konten: Rosenweg Gerät registriert
 | `app/src/main/kotlin/org/fossify/phone/` | Telefon aus Fossify Phone (Kotlin-Namensraum wie im Original) |
 | `…/helpers/PersoenlichesKonto.kt`, `RosenwegAnmeldung.kt`, `Betriebsart.kt` | persönlicher Zugang, Anmeldung auf dem eigenen Handy, geteilt oder privat |
 | `…/helpers/AnlageVerlauf.kt`, `EigeneAnrufliste.kt`, `dialogs/VoicemailDialog.kt` | Anrufliste und Voicemail von der Anlage |
+| `…/helpers/NurNextcloud.kt`, `EigeneSperrliste.kt` | privat: Kontakte nur über Rosenweg Kontakte, eigene Sperrliste |
 | `…/activities/EigenerAnrufActivity.kt`, `helpers/EigenerAnruf.kt`, `Klingeln.kt` | Anrufe ganz in der App (eigenes Handy) |
 | `…/receivers/RosenwegSipEmpfaenger.kt` | Wechsel des Zugangs von Rosenweg Gerät (`SIP_PERSON_GEAENDERT`, `ABGEMELDET`) |
 | `sipdroid/` | SIP-Kern aus Sipdroid als Gradle-Modul `:sipdroid`, Pakete `org.sipdroid.*` unverändert, native Codecs per NDK |
