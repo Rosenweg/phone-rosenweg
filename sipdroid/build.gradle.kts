@@ -10,7 +10,11 @@ android {
     namespace = "org.sipdroid.sipua"
     // gleiche NDK wie Rosenweg Geraet (AGP 8.2): die alten Codec-Quellen bauen mit clang aus NDK 28 nicht mehr
     ndkVersion = "25.1.8937393"
-    compileSdk = project.libs.versions.app.build.compileSDKVersion.get().toInt()
+    compileSdk {
+        version = release(project.libs.versions.app.build.compileSDKVersion.get().toInt()) {
+            minorApiLevel = project.libs.versions.app.build.compileSDKMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = project.libs.versions.app.build.minimumSDK.get().toInt()

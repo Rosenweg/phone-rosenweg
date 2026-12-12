@@ -28,7 +28,11 @@ base {
 }
 
 android {
-    compileSdk = project.libs.versions.app.build.compileSDKVersion.get().toInt()
+    compileSdk {
+        version = release(project.libs.versions.app.build.compileSDKVersion.get().toInt()) {
+            minorApiLevel = project.libs.versions.app.build.compileSDKMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = project.property("APP_ID").toString()
@@ -139,9 +143,9 @@ detekt {
 
 dependencies {
     // Rosenweg Updater (ohne Geraet: alle Rosenweg-Apps aus dem Katalog der Anlage aktualisieren)
-    implementation("ch.rosenweg4303:updater:0.1.10")
+    implementation("ch.rosenweg4303:updater:0.2.0")
     // Anmeldung auf dem eigenen Handy: gemeinsamer Anmeldeschirm (Karte oder Rosenweg-Konto)
-    implementation("ch.rosenweg4303:cloud:0.15.3")
+    implementation("ch.rosenweg4303:cloud:0.16.0")
     implementation(libs.fossify.commons)
     // Rosenweg: Sipdroid-Kern (GPLv3 + ADDITIONAL_TERMS, siehe sipdroid/ADDITIONAL_TERMS.txt)
     implementation(project(":sipdroid"))
