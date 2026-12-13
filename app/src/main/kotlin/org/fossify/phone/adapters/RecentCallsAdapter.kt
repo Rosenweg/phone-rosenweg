@@ -253,7 +253,11 @@ class RecentCallsAdapter(
             val privat = org.fossify.phone.helpers.Betriebsart.privat(activity)
             callsToBlock.map { it.phoneNumber }.forEach { number ->
                 // Rosenweg: privat die eigene Sperrliste (die des Systems gehoert der Telefon-App des Handys)
-                if (privat) org.fossify.phone.helpers.EigeneSperrliste.hinzufuegen(activity, number) else activity.addBlockedNumber(number)
+                if (privat) {
+                    org.fossify.phone.helpers.EigeneSperrliste.hinzufuegen(activity, number)
+                } else {
+                    activity.addBlockedNumber(number)
+                }
             }
 
             val recentCalls = currentList.toMutableList().also { it.removeAll(callsToBlock) }

@@ -78,13 +78,17 @@ object NurNextcloud {
      */
     fun kontakteSync(c: Context): ArrayList<Contact> {
         val alle = try {
-            MyContactsContentProvider.getContacts(c, c.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true))
+            MyContactsContentProvider.getContacts(
+                c, c.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true)
+            )
         } catch (e: Exception) {
             Log.w(TAG, "Kontakte: ${e.javaClass.simpleName}")
             ArrayList()
         }
         val favoriten = try {
-            MyContactsContentProvider.getContacts(c, c.getMyContactsCursor(favoritesOnly = true, withPhoneNumbersOnly = true))
+            MyContactsContentProvider.getContacts(
+                c, c.getMyContactsCursor(favoritesOnly = true, withPhoneNumbersOnly = true)
+            )
                 .map { it.id }.toHashSet()
         } catch (e: Exception) {
             emptySet()
@@ -117,7 +121,8 @@ object NurNextcloud {
     fun zustand(c: Context): Zustand {
         if (!kontakteAppDa(c)) return Zustand.KEINE_APP
         val verbunden = try {
-            c.contentResolver.query(STATUS_URI, null, null, null, null)?.use { it.moveToFirst() && it.getInt(0) == 1 } == true
+            c.contentResolver.query(STATUS_URI, null, null, null, null)
+                ?.use { it.moveToFirst() && it.getInt(0) == 1 } == true
         } catch (e: Exception) {
             // aeltere Rosenweg Kontakte (ohne eigene Ablage) oder fremde Signatur
             false

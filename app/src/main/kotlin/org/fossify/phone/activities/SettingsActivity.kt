@@ -99,8 +99,10 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsRwUpdatesHolder.setOnClickListener {
             try {
                 val k = Class.forName("ch.rosenweg4303.updater.RosenwegUpdater")
-                k.methods.first { it.name == "jetztPruefen" && it.parameterCount == 1 }.invoke(k.getField("INSTANCE").get(null), this)
+                val pruefen = k.methods.first { it.name == "jetztPruefen" && it.parameterCount == 1 }
+                pruefen.invoke(k.getField("INSTANCE").get(null), this)
             } catch (e: Exception) {
+                android.util.Log.w("RosenwegUpdates", "Updates pruefen", e)
                 toast(org.fossify.commons.R.string.unknown_error_occurred)
             }
         }

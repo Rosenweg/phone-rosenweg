@@ -23,6 +23,7 @@ import org.fossify.commons.models.BlockedNumber
 object EigeneSperrliste {
     private const val PREFS = "rosenweg_sperrliste"
     private const val NUMMERN = "nummern"
+    private const val RAND_DP = 20
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -79,7 +80,7 @@ object EigeneSperrliste {
             inputType = InputType.TYPE_CLASS_PHONE
             hint = "z. B. +41 61 123 45 67 oder +4161*"
         }
-        val rand = (20 * a.resources.displayMetrics.density).toInt()
+        val rand = (RAND_DP * a.resources.displayMetrics.density).toInt()
         val rahmen = FrameLayout(a).apply { setPadding(rand, rand / 2, rand, 0); addView(feld) }
         a.getAlertDialogBuilder()
             .setTitle("Nummer sperren")

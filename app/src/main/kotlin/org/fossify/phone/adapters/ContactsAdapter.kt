@@ -327,7 +327,8 @@ class ContactsAdapter(
                         }
                         // Rosenweg: privat in die eigene Waehltastatur (nicht in die Telefon-App des Handys)
                         if (org.fossify.phone.helpers.Betriebsart.privat(activity)) {
-                            intent.setAction(Intent.ACTION_DIAL).setClass(activity, org.fossify.phone.activities.DialpadActivity::class.java)
+                            intent.setAction(Intent.ACTION_DIAL)
+                                .setClass(activity, org.fossify.phone.activities.DialpadActivity::class.java)
                         }
 
                         val shortcut = ShortcutInfo.Builder(activity, contact.hashCode().toString())
