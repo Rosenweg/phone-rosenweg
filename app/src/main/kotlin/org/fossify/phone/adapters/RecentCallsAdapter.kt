@@ -250,8 +250,14 @@ class RecentCallsAdapter(
 
         val callsToBlock = getSelectedItems()
         ensureBackgroundThread {
+            val privat = org.fossify.phone.helpers.Betriebsart.privat(activity)
             callsToBlock.map { it.phoneNumber }.forEach { number ->
-                activity.addBlockedNumber(number)
+                // Rosenweg: privat die eigene Sperrliste (die des Systems gehoert der Telefon-App des Handys)
+                if (privat) {
+                    org.fossify.phone.helpers.EigeneSperrliste.hinzufuegen(activity, number)
+                } else {
+                    activity.addBlockedNumber(number)
+                }
             }
 
             val recentCalls = currentList.toMutableList().also { it.removeAll(callsToBlock) }
@@ -287,6 +293,11 @@ class RecentCallsAdapter(
 
     private fun askConfirmRemove() {
         ConfirmationDialog(activity, activity.getString(R.string.remove_confirmation)) {
+            // Rosenweg: privat nur die eigene Liste der App, kein Recht aufs Anrufprotokoll
+            if (org.fossify.phone.helpers.Betriebsart.privat(activity)) {
+                removeRecents()
+                return@ConfirmationDialog
+            }
             activity.handlePermission(PERMISSION_WRITE_CALL_LOG) {
                 removeRecents()
             }

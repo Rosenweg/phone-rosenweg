@@ -38,6 +38,20 @@
         </intent>
     </queries>
 
+    <!--
+        Rosenweg (12.12.2026): Kontakte aus Rosenweg Kontakte lesen (auf privaten Handys der einzige Weg;
+        nur Rosenweg-Signatur). Auch hier deklariert, damit die Reihenfolge der Installation egal ist.
+    -->
+    <permission
+        android:name="ch.rosenweg4303.permission.KONTAKTE"
+        android:description="@string/rosenweg_kontakte_recht_text"
+        android:label="@string/rosenweg_kontakte_recht"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="ch.rosenweg4303.permission.KONTAKTE" />
+    <queries>
+        <provider android:authorities="ch.rosenweg4303.commons.contactsprovider" />
+    </queries>
+
     <!-- Rosenweg: Verlauf/Voicemail der Anlage ueber die Geraete-App (gleiche Signatur) -->
     <uses-permission android:name="ch.rosenweg4303.permission.ANLAGE" />
     <queries>
@@ -46,7 +60,7 @@
 
     <application
         android:name=".App"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:appCategory="productivity"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_launcher_name"

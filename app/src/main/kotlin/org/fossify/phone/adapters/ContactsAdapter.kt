@@ -90,11 +90,13 @@ class ContactsAdapter(
             findItem(R.id.cab_call_sim_2).isVisible = hasMultipleSIMs && isOneItemSelected
             findItem(R.id.cab_remove_default_sim).isVisible = isOneItemSelected && (activity.config.getCustomSIM(selectedNumber) ?: "") != ""
 
-            findItem(R.id.cab_delete).isVisible = showDeleteButton
+            // Rosenweg: privat gehoeren die Kontakte Rosenweg Kontakte (dort loeschen); sperren ueber die Anrufliste
+            val privat = org.fossify.phone.helpers.Betriebsart.privat(activity)
+            findItem(R.id.cab_delete).isVisible = showDeleteButton && !privat
             findItem(R.id.cab_create_shortcut).title = activity.getString(R.string.create_shortcut)
             findItem(R.id.cab_create_shortcut).isVisible = isOneItemSelected && isOreoPlus()
             findItem(R.id.cab_view_details).isVisible = isOneItemSelected
-            findItem(R.id.cab_block_unblock_contact).isVisible = isOneItemSelected && isNougatPlus()
+            findItem(R.id.cab_block_unblock_contact).isVisible = isOneItemSelected && isNougatPlus() && !privat
             getCabBlockContactTitle { title ->
                 findItem(R.id.cab_block_unblock_contact).title = title
             }
@@ -318,10 +320,15 @@ class ContactsAdapter(
         if (manager.isRequestPinShortcutSupported) {
             SimpleContactsHelper(activity).getShortcutImage(contact.photoUri, contact.getNameToDisplay()) { image ->
                 activity.runOnUiThread {
-                    activity.handlePermission(PERMISSION_CALL_PHONE) { hasPermission ->
+                    fun anheften(hasPermission: Boolean) {
                         val action = if (hasPermission) Intent.ACTION_CALL else Intent.ACTION_DIAL
                         val intent = Intent(action).apply {
                             data = Uri.fromParts("tel", getSelectedPhoneNumber(), null)
+                        }
+                        // Rosenweg: privat in die eigene Waehltastatur (nicht in die Telefon-App des Handys)
+                        if (org.fossify.phone.helpers.Betriebsart.privat(activity)) {
+                            intent.setAction(Intent.ACTION_DIAL)
+                                .setClass(activity, org.fossify.phone.activities.DialpadActivity::class.java)
                         }
 
                         val shortcut = ShortcutInfo.Builder(activity, contact.hashCode().toString())
@@ -331,6 +338,12 @@ class ContactsAdapter(
                             .build()
 
                         manager.requestPinShortcut(shortcut, null)
+                    }
+                    // privat ohne CALL_PHONE (das Recht gibt die App dort zurueck)
+                    if (org.fossify.phone.helpers.Betriebsart.privat(activity)) {
+                        anheften(false)
+                    } else {
+                        activity.handlePermission(PERMISSION_CALL_PHONE) { anheften(it) }
                     }
                 }
             }

@@ -16,8 +16,8 @@ import org.fossify.phone.extensions.getAvailableSIMCardLabels
 import org.fossify.phone.models.RecentCall
 import org.fossify.phone.models.SIMAccount
 
-/** Sperrliste lesen, ohne Standard-Telefon-App zu sein (dann gibt es keine: leer). */
-private fun Context.getBlockedNumbersSafe() = try {
+/** Sperrliste lesen: privat die eigene der App (EigeneSperrliste), sonst die des Systems (ohne Recht: leer). */
+private fun Context.getBlockedNumbersSafe() = if (Betriebsart.privat(this)) EigeneSperrliste.alle(this) else try {
     getBlockedNumbers()
 } catch (e: Exception) {
     ArrayList()

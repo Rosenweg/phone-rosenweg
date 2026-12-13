@@ -423,6 +423,11 @@ class MainActivity : SimpleActivity() {
     }
 
     private fun checkContactPermissions() {
+        // Rosenweg (12.12.2026): privat liest die App Kontakte nur aus Rosenweg Kontakte, ohne Recht aufs Adressbuch
+        if (Betriebsart.privat(this)) {
+            initFragments()
+            return
+        }
         handlePermission(PERMISSION_READ_CONTACTS) {
             initFragments()
         }
