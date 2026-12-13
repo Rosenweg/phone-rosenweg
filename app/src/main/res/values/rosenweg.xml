@@ -4,4 +4,6 @@
     <string name="rosenweg_anmelden" translatable="false">Mit Rosenweg anmelden</string>
     <string name="rosenweg_sip_konto" translatable="false">SIP-Konto von Hand (Technik)</string>
     <string name="rosenweg_sipdroid_info" translatable="false">Über Android SIP / Sipdroid</string>
+    <string name="rosenweg_kontakte_recht" translatable="false">Rosenweg-Kontakte lesen</string>
+    <string name="rosenweg_kontakte_recht_text" translatable="false">Kontakte aus Rosenweg Kontakte lesen (nur Rosenweg-Apps).</string>
 </resources>

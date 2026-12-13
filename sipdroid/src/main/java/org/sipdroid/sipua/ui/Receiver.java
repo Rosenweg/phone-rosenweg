@@ -150,6 +150,9 @@ import org.zoolu.sip.provider.SipProvider;
 		public static boolean telecomErlaubt(Context c) {
 			if (c == null) return false;
 			try {
+				// Play-Fassung (gplay): nie Telecom, auch wenn Rosenweg Geraet da ist (Manifest ohne Telecom-Bausteine)
+				int play = c.getResources().getIdentifier("is_google_play_build", "bool", c.getPackageName());
+				if (play != 0 && c.getResources().getBoolean(play)) return false;
 				return c.getPackageManager().resolveContentProvider("ch.rosenweg4303.telefon.anlage", 0) != null;
 			} catch (Exception e) {
 				return false;

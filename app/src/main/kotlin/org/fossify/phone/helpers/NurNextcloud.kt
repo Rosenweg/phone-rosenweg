@@ -8,9 +8,12 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
 import android.util.Log
+import org.fossify.commons.extensions.baseConfig
+import org.fossify.commons.extensions.getMyContactsCursor
 import org.fossify.commons.extensions.hasPermission
-import org.fossify.commons.helpers.ContactsHelper
 import org.fossify.commons.helpers.PERMISSION_READ_CONTACTS
+import org.fossify.commons.helpers.ContactsHelper
+import org.fossify.commons.helpers.MyContactsContentProvider
 import org.fossify.commons.helpers.SMT_PRIVATE
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.models.contacts.Contact
@@ -21,13 +24,15 @@ import org.fossify.commons.models.contacts.Contact
  * Kontakte aus der Rosenweg-Nextcloud - keine Google-, Samsung-, SIM- oder sonstigen
  * Telefonbuch-Kontakte des Handys, auch nicht als Name in der Anrufliste oder beim Anruf.
  *
- * Die Nextcloud-Adressbuecher gleicht Rosenweg Kontakte (ch.rosenweg4303.contacts) per CardDAV ins
- * Android-Adressbuch ab, unter dem eigenen Konto [KONTOTYP]. Rosenweg Telefon liest nur dieses
- * Konto (Entscheid Stefan, Variante A: kein zweiter Abgleich in Telefon). Ohne Rosenweg Kontakte
- * bleibt die Kontaktliste leer, mit Hinweis - waehlen per Nummer geht trotzdem.
+ * Stefan 12.12.2026: auf privaten Handys verbindet sich nichts mit dem Telefon, auch nicht das
+ * Adressbuch. Rosenweg Kontakte (ch.rosenweg4303.contacts) gleicht die Nextcloud per CardDAV in seine
+ * EIGENE Ablage ab (nicht ins Android-Adressbuch); Rosenweg Telefon liest sie nur ueber dessen
+ * Provider (MyContactsContentProvider, Signatur-Berechtigung ch.rosenweg4303.permission.KONTAKTE).
+ * Kein READ_CONTACTS, kein zweiter Abgleich in Telefon. Ohne Rosenweg Kontakte bleibt die
+ * Kontaktliste leer, mit Hinweis - waehlen per Nummer geht trotzdem.
  *
  * Geteilte Telefone (mit Rosenweg Geraet): unveraendert, alle Quellen wie bisher.
- * Lokale Kontakte werden nie geloescht, nur nicht angezeigt.
+ * Das Telefonbuch des Handys wird nie gelesen und nie veraendert.
  */
 // Systemaufrufe (Adressbuch, PackageManager, startActivity) koennen vieles werfen; hier zaehlt
 // nur: ohne Ergebnis gilt "nichts da", die App bleibt bedienbar.
@@ -37,11 +42,17 @@ object NurNextcloud {
 
     /** Konto von Rosenweg Kontakte fuer die Nextcloud-Adressbuecher (RosenwegNextcloud.KONTOTYP dort). */
     const val KONTOTYP = "ch.rosenweg4303.contacts.nextcloud"
+
+    /** Status von Rosenweg Kontakte (ab der Fassung mit eigener Ablage): Spalte "verbunden" 0/1. */
+    private val STATUS_URI: Uri = Uri.parse("content://ch.rosenweg4303.commons.contactsprovider/status")
     const val KONTAKTE_APP = "ch.rosenweg4303.contacts"
     const val APPS_SEITE = "https://rosenweg4303.ch/apps.html"
 
     /** Nur Nextcloud-Kontakte zeigen? = privates Handy. */
     fun aktiv(c: Context): Boolean = Betriebsart.privat(c)
+
+    /** Kann die App Kontakte lesen? Privat ueber Rosenweg Kontakte (ohne READ_CONTACTS), geteilt mit dem Recht. */
+    fun darfLesen(c: Context): Boolean = aktiv(c) || c.hasPermission(PERMISSION_READ_CONTACTS)
 
     /** Kontakte aus Fossifys eigenem Speicher ("Telefonspeicher, fuer andere Apps unsichtbar") zeigen? */
     fun lokaleZeigen(c: Context, ignoriert: Set<String>): Boolean = !aktiv(c) && SMT_PRIVATE !in ignoriert
@@ -51,38 +62,48 @@ object NurNextcloud {
      * nur Kontakte des Nextcloud-Kontos. [callback] im UI-Thread (wie bei ContactsHelper).
      */
     fun kontakte(c: Context, getAll: Boolean = false, callback: (ArrayList<Contact>) -> Unit) {
-        ContactsHelper(c).getContacts(getAll = getAll, showOnlyContactsWithNumbers = true) { alle ->
-            if (!aktiv(c)) {
-                callback(alle)
-                return@getContacts
-            }
-            ensureBackgroundThread {
-                filtern(c, alle)
-                Handler(Looper.getMainLooper()).post { callback(alle) }
-            }
+        if (!aktiv(c)) {
+            ContactsHelper(c).getContacts(getAll = getAll, showOnlyContactsWithNumbers = true, callback = callback)
+            return
+        }
+        ensureBackgroundThread {
+            val alle = kontakteSync(c)
+            Handler(Looper.getMainLooper()).post { callback(alle) }
         }
     }
 
-    /** Entfernt (in der Liste, nicht im Adressbuch) alles, was nicht aus der Nextcloud kommt. Blockierend. */
-    fun filtern(c: Context, kontakte: MutableList<Contact>) {
-        if (!aktiv(c)) return
-        val unsere = rohIds(c)
-        kontakte.retainAll { it.source != SMT_PRIVATE && it.id in unsere }
-    }
-
-    /** IDs der Roh-Kontakte des Nextcloud-Kontos (Contact.id ist bei Fossify die RAW_CONTACT_ID). */
-    private fun rohIds(c: Context): Set<Int> {
-        if (!c.hasPermission(PERMISSION_READ_CONTACTS)) return emptySet()
-        val raw = ContactsContract.RawContacts.CONTENT_URI
-        val wo = "${ContactsContract.RawContacts.ACCOUNT_TYPE}=? AND ${ContactsContract.RawContacts.DELETED}=0"
-        return try {
-            c.contentResolver.query(raw, arrayOf(ContactsContract.RawContacts._ID), wo, arrayOf(KONTOTYP), null)
-                ?.use { cur -> generateSequence { if (cur.moveToNext()) cur.getInt(0) else null }.toHashSet() }
-                ?: emptySet()
+    /**
+     * Privat: Kontakte aus Rosenweg Kontakte (Provider), sortiert, Favoriten markiert. Blockierend.
+     * Ohne Rosenweg Kontakte oder ohne Berechtigung: leer.
+     */
+    fun kontakteSync(c: Context): ArrayList<Contact> {
+        val alle = try {
+            MyContactsContentProvider.getContacts(
+                c, c.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true)
+            )
         } catch (e: Exception) {
-            Log.w(TAG, "Nextcloud-Kontakte: ${e.javaClass.simpleName}")
+            Log.w(TAG, "Kontakte: ${e.javaClass.simpleName}")
+            ArrayList()
+        }
+        val favoriten = try {
+            MyContactsContentProvider.getContacts(
+                c, c.getMyContactsCursor(favoritesOnly = true, withPhoneNumbersOnly = true)
+            )
+                .map { it.id }.toHashSet()
+        } catch (e: Exception) {
             emptySet()
         }
+        alle.forEach { if (it.id in favoriten) it.starred = 1 }
+        Contact.sorting = c.baseConfig.sorting
+        Contact.startWithSurname = c.baseConfig.startNameWithSurname
+        alle.sort()
+        return alle
+    }
+
+    /** Privat: nur die Kontakte aus Rosenweg Kontakte (Quelle SMT_PRIVATE). Blockierend. */
+    fun filtern(c: Context, kontakte: MutableList<Contact>) {
+        if (!aktiv(c)) return
+        kontakte.retainAll { it.source == SMT_PRIVATE }
     }
 
     enum class Zustand {
@@ -99,16 +120,14 @@ object NurNextcloud {
     /** Fuer den leeren Zustand. Blockierend (Abfrage im Adressbuch). */
     fun zustand(c: Context): Zustand {
         if (!kontakteAppDa(c)) return Zustand.KEINE_APP
-        if (!c.hasPermission(PERMISSION_READ_CONTACTS)) return Zustand.NICHT_VERBUNDEN
-        val wo = "${ContactsContract.RawContacts.ACCOUNT_TYPE}=?"
-        val da = listOf(ContactsContract.RawContacts.CONTENT_URI, ContactsContract.Groups.CONTENT_URI).any { uri ->
-            try {
-                c.contentResolver.query(uri, arrayOf("_id"), wo, arrayOf(KONTOTYP), null)?.use { it.count > 0 } == true
-            } catch (e: Exception) {
-                false
-            }
+        val verbunden = try {
+            c.contentResolver.query(STATUS_URI, null, null, null, null)
+                ?.use { it.moveToFirst() && it.getInt(0) == 1 } == true
+        } catch (e: Exception) {
+            // aeltere Rosenweg Kontakte (ohne eigene Ablage) oder fremde Signatur
+            false
         }
-        return if (da) Zustand.VERBUNDEN else Zustand.NICHT_VERBUNDEN
+        return if (verbunden) Zustand.VERBUNDEN else Zustand.NICHT_VERBUNDEN
     }
 
     fun kontakteAppDa(c: Context): Boolean = try {

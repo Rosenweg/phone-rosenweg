@@ -12,6 +12,7 @@ import org.fossify.commons.dialogs.ChangeDateTimeFormatDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.baseConfig
 import org.fossify.commons.extensions.beGone
+import org.fossify.commons.extensions.beGoneIf
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getFontSizeText
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -93,8 +94,17 @@ class SettingsActivity : SimpleActivity() {
         setupTopAppBar(binding.settingsAppbar, NavigationIcon.Arrow)
 
         setupCustomizeColors()
+        // Rosenweg Updater nur in der foss-Fassung (Play: keine Selbst-Installation); Aufruf per Name
+        binding.settingsRwUpdatesHolder.beGoneIf(org.fossify.phone.helpers.PersoenlichesKonto.playFassung(this))
         binding.settingsRwUpdatesHolder.setOnClickListener {
-            ch.rosenweg4303.updater.RosenwegUpdater.jetztPruefen(this)
+            try {
+                val k = Class.forName("ch.rosenweg4303.updater.RosenwegUpdater")
+                val pruefen = k.methods.first { it.name == "jetztPruefen" && it.parameterCount == 1 }
+                pruefen.invoke(k.getField("INSTANCE").get(null), this)
+            } catch (e: Exception) {
+                android.util.Log.w("RosenwegUpdates", "Updates pruefen", e)
+                toast(org.fossify.commons.R.string.unknown_error_occurred)
+            }
         }
         setupUseEnglish()
         setupLanguage()
@@ -210,6 +220,11 @@ class SettingsActivity : SimpleActivity() {
             settingsManageBlockedNumbersLabel.text = getString(R.string.manage_blocked_numbers)
             settingsManageBlockedNumbersHolder.beVisibleIf(isNougatPlus())
             settingsManageBlockedNumbersHolder.setOnClickListener {
+                // Rosenweg: privat die eigene Sperrliste fuer Rosenweg-Anrufe
+                if (org.fossify.phone.helpers.Betriebsart.privat(this@SettingsActivity)) {
+                    org.fossify.phone.helpers.EigeneSperrliste.verwalten(this@SettingsActivity)
+                    return@setOnClickListener
+                }
                 Intent(this@SettingsActivity, ManageBlockedNumbersActivity::class.java).apply {
                     startActivity(this)
                 }

@@ -44,7 +44,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
     }
 
     override fun setupFragment() {
-        val placeholderResId = if (context.hasPermission(PERMISSION_READ_CONTACTS)) {
+        val placeholderResId = if (NurNextcloud.darfLesen(context)) {
             R.string.no_contacts_found
         } else {
             R.string.could_not_access_contacts
@@ -52,7 +52,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
 
         binding.fragmentPlaceholder.text = context.getString(placeholderResId)
 
-        val placeholderActionResId = if (context.hasPermission(PERMISSION_READ_CONTACTS)) {
+        val placeholderActionResId = if (NurNextcloud.darfLesen(context)) {
             R.string.create_new_contact
         } else {
             R.string.request_access
@@ -62,7 +62,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
             text = context.getString(placeholderActionResId)
             underlineText()
             setOnClickListener {
-                if (context.hasPermission(PERMISSION_READ_CONTACTS)) {
+                if (NurNextcloud.darfLesen(context)) {
                     activity?.launchCreateNewContactIntent()
                 } else {
                     requestReadContactsPermission()
@@ -152,7 +152,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
      * Kontakte oder die Anmeldung dort?) und den passenden Knopf anbieten.
      */
     private fun leerPrivatErklaeren() {
-        if (!NurNextcloud.aktiv(context) || !context.hasPermission(PERMISSION_READ_CONTACTS)) return
+        if (!NurNextcloud.aktiv(context)) return
         ensureBackgroundThread {
             val z = NurNextcloud.zustand(context)
             activity?.runOnUiThread {

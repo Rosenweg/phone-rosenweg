@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Rosenweg Play-Fassung (Flavor gplay, Entscheid Stefan 12.12.2026, wie bei der Uhr): Rosenweg Telefon
+    laeuft hier immer wie auf einem privaten Handy (PersoenlichesKonto.playFassung) - ohne Telefon-
+    Integration. Dieses Stueck streicht alles, was nur die geteilten Telefone brauchen, aus dem
+    zusammengefuehrten Manifest; Google Play prueft das Manifest, nicht das Verhalten zur Laufzeit.
+    Die geteilten Telefone bekommen weiter die foss-Fassung aus dem Katalog der Anlage.
+    Siehe docs/play-richtlinien.md.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Anrufprotokoll und Adressbuch des Handys: Play erlaubt sie nur der Standard-Telefon-App -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" tools:node="remove" />
+
+    <!-- Mobilfunk-Telefonie / Telecom: nur fuer geteilte Telefone (Standard-Telefon-App, Anrufkonto) -->
+    <uses-permission android:name="android.permission.CALL_PHONE" tools:node="remove" />
+    <uses-permission android:name="android.permission.CALL_PRIVILEGED" tools:node="remove" />
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+    <uses-permission android:name="android.telecom.action.CONFIGURE_PHONE_ACCOUNT" tools:node="remove" />
+    <!-- MANAGE_OWN_CALLS bleibt: Android 14+ verlangt es fuer den Vordergrunddienst-Typ phoneCall (RegisterService) -->
+
+    <!-- Selbst-Installation (Rosenweg Updater ist in gplay ohnehin ausgeschlossen) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+
+    <application>
+        <!-- Standard-Telefon-App: DIAL/CALL/tel:-Eingaenge und Anrufliste des Systems -->
+        <activity-alias android:name=".activities.DialpadActivity.System" tools:node="remove" />
+        <activity-alias android:name=".activities.DialerActivity.System" tools:node="remove" />
+        <activity-alias android:name=".activities.MainActivity.Anrufliste" tools:node="remove" />
+
+        <!-- Telecom: Anruffenster des Systems, Anrufsperre, Anrufkonto -->
+        <service android:name=".services.CallService" tools:node="remove" />
+        <service android:name=".services.SimpleCallScreeningService" tools:node="remove" />
+        <service android:name="org.sipdroid.sipua.ui.SipConnectionService" tools:node="remove" />
+
+        <!-- Meldungen von Rosenweg Geraet (nur geteilte Telefone) -->
+        <receiver android:name=".receivers.RosenwegSipEmpfaenger" tools:node="remove" />
+    </application>
+</manifest>

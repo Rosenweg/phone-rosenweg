@@ -82,6 +82,7 @@ object EigenerAnruf : Receiver.AnrufBeobachter {
     @Volatile var gleichWaehlen = false; private set
     @Volatile private var beginn = 0L
     @Volatile private var abgelehnt = false
+    @Volatile private var gesperrt = false
     @Volatile private var beendetDauer = -1
 
     private var fokus: AudioFocusRequest? = null
@@ -131,6 +132,7 @@ object EigenerAnruf : Receiver.AnrufBeobachter {
                 beginn = System.currentTimeMillis()
                 verbundenSeit = 0L
                 abgelehnt = false
+                gesperrt = false
                 stumm = false
                 beendetDauer = -1
             }
@@ -167,6 +169,13 @@ object EigenerAnruf : Receiver.AnrufBeobachter {
         val nm = app.getSystemService(NotificationManager::class.java)
         when (neu) {
             UserAgent.UA_STATE_INCOMING_CALL -> {
+                // Rosenweg: eigene Sperrliste (privat) - gleich abweisen, nicht klingeln, nichts zeigen
+                if (EigeneSperrliste.gesperrt(app, nummer)) {
+                    Log.i(TAG, "gesperrte Nummer - abgewiesen")
+                    gesperrt = true
+                    auflegen()
+                    return
+                }
                 Vollbildrecht.pruefen(app)
                 if (handyBesetzt()) {
                     // Mobilfunk-/anderes Gespraech laeuft: nicht laut klingeln, nur Anklopfton
@@ -207,6 +216,7 @@ object EigenerAnruf : Receiver.AnrufBeobachter {
         beendetDauer = if (verbundenSeit > 0) dauer else -1
         val typ = when {
             !eingehend -> Calls.OUTGOING_TYPE
+            gesperrt -> Calls.BLOCKED_TYPE
             verbundenSeit > 0 -> Calls.INCOMING_TYPE
             abgelehnt -> Calls.REJECTED_TYPE
             else -> Calls.MISSED_TYPE

@@ -32,6 +32,10 @@ import org.sipdroid.sipua.ui.Receiver
  * DIAL-Eingaenge ist die App fuer die Rolle "Standard-Telefon-App" nicht mehr waehlbar, ohne
  * InCallService/ConnectionService kann Telecom sie nicht mehr binden.
  *
+ * Stefan 12.12.2026: privat auch keine Kontakte aus dem Android-Adressbuch (nur ueber Rosenweg
+ * Kontakte, siehe NurNextcloud), keine System-Sperrliste (EigeneSperrliste) und keine Rechte aufs
+ * Adressbuch/Anrufprotokoll mehr ([rechteZurueckgeben]).
+ *
  * Aufgerufen beim Start des Prozesses (App), nach Update/Neustart (RosenwegSipStart), bei
  * Meldungen der Geraete-App und alle 30 Min. (PersoenlichesKonto.Nachfrage). Ein Wechsel
  * (Rosenweg Geraet nachtraeglich installiert/entfernt) wird so spaetestens dort uebernommen.
@@ -86,9 +90,34 @@ object Betriebsart {
         if (!geteilt) {
             Receiver.telecomAbbauen(app)
             rolleHinweis(app)
+            rechteZurueckgeben(app)
         } else {
             app.getSystemService(NotificationManager::class.java)?.cancel(NOTIF_ROLLE)
         }
+    }
+
+    /**
+     * Rechte, die Rosenweg Telefon nur auf geteilten Telefonen braucht (Adressbuch, Anrufprotokoll,
+     * Mobilfunk-Anrufe). Stefan 12.12.2026: privat verbindet sich nichts mit dem Telefon - wer sie aus
+     * einer frueheren Version noch hat, gibt sie zurueck (ab Android 13; wirksam, sobald der Prozess
+     * endet). Mikrofon, Benachrichtigungen und Vollbild bleiben (Rosenweg-Anrufe in der App).
+     */
+    private val NUR_GETEILT = listOf(
+        android.Manifest.permission.READ_CONTACTS,
+        android.Manifest.permission.WRITE_CONTACTS,
+        android.Manifest.permission.READ_CALL_LOG,
+        android.Manifest.permission.WRITE_CALL_LOG,
+        android.Manifest.permission.CALL_PHONE,
+        android.Manifest.permission.READ_PHONE_STATE,
+        android.Manifest.permission.ANSWER_PHONE_CALLS,
+    )
+
+    private fun rechteZurueckgeben(c: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val rechte = NUR_GETEILT.filter { c.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        if (rechte.isEmpty()) return
+        Log.i(TAG, "privates Handy: Rechte zurueckgeben: ${rechte.joinToString { it.substringAfterLast('.') }}")
+        c.revokeSelfPermissionsOnKill(rechte)
     }
 
     /** Haelt Rosenweg Telefon (aus einer frueheren Version) noch die Rolle Standard-Telefon-App? */
