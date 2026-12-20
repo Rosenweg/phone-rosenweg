@@ -56,7 +56,10 @@ Die Rechte vergibt die Anlage bzw. das Portal; die App zeigt nur, was zur angeme
 | Anrufen | wählen wie gewohnt; mit angemeldeter persönlicher Nummer geht der Anruf über die Anlage. |
 | Verlauf und Voicemail | in der Anrufliste der App; Voicemail antippen zum Anhören. |
 | Roter Hinweis | fehlen Benachrichtigungen, Vollbild-Recht oder die Akku-Ausnahme, führt ein Knopf zu den Einstellungen. |
-| Abmelden | geteilt: mit dem Abmelden am Telefon (Anrufliste wird gelöscht); eigenes Handy: im Menü, leert nur die Liste der App. |
+| Abmelden | geteilt: mit dem Abmelden am Telefon (Anrufliste wird gelöscht); eigenes Handy: Einstellungen › Telefonanlage, leert nur die Liste der App. |
+| Kontakte | oben der Abschnitt „Rosenweg“ (Bewohner mit 3HHWWP, Dienste, Verwaltung – von der Anlage), darunter „Meine Kontakte“ aus der Nextcloud. Eigenes Handy: eigene Kontakte kommen aus Rosenweg Kontakte; fehlt die App, fordert das Telefon zur Installation auf. |
+| Favoriten | Eintrag gedrückt halten › „Favorit“. Die Favoriten gehören der Person und liegen in ihrer Nextcloud: eigene Kontakte mit dem Stern im vCard, Rosenweg-Nummern und Kurzwahl in `Persönlich/.rosenweg/ch.rosenweg4303.phone.favoriten.json`. Auf jedem Rosenweg-Telefon gleich, auch auf geteilten. |
+| Einstellungen | oben der Rosenweg-Abschnitt (Konto, Updates, Problem melden, Über), dann Telefonanlage, Anrufe, Wählfeld, Anzeige; Seltenes unter „Weitere Einstellungen“ (eingeklappt). |
 
 Ausführlich: [docs/anleitung.md](docs/anleitung.md).
 
@@ -68,12 +71,12 @@ Ausführlich: [docs/anleitung.md](docs/anleitung.md).
 | Zugang | von Rosenweg Gerät nach dem Anmelden, je Gerät und Person | eigener fester SIP-Zugang dieses Handys von der Anlage |
 | Verbindung | im Rosenweg-WLAN; ausser Haus über den Tunnel ins Haus, den Rosenweg Gerät aufbaut (auch im Mobilfunk) | SIP über TLS, auch über 3G/4G/5G und VPN |
 | Android-Telefon | Standard-Telefon-App mit eigenem Anrufkonto für die persönliche Nummer | **nicht** im Android-Telefonie-Framework, nur Rosenweg-Telefonie in der App: keine Standard-App, kein Anrufkonto, sieht keine Mobilfunk-Anrufe, schreibt nichts ins Anrufprotokoll |
-| Kontakte | Android-Adressbuch (Nextcloud-Konto von Rosenweg Kontakte, Telefonbuch der Siedlung) | **nur aus Rosenweg Kontakte**, über deren Provider (Recht `ch.rosenweg4303.permission.KONTAKTE`, nur Rosenweg-Signatur). Kein Zugriff aufs Telefonbuch des Handys (kein `READ_CONTACTS`); die Kontakte liegen auch nicht im Android-Adressbuch |
+| Kontakte | Android-Adressbuch (Nextcloud-Konto von Rosenweg Kontakte, Telefonbuch der Siedlung) | Rosenweg-Verzeichnis von der Anlage (`/api/telefon/kontakte`, eigener Zugang) und eigene Kontakte **nur aus Rosenweg Kontakte**, über deren Provider (Recht `ch.rosenweg4303.permission.KONTAKTE`, nur Rosenweg-Signatur). Kein Zugriff aufs Telefonbuch des Handys (kein `READ_CONTACTS`); die Kontakte liegen auch nicht im Android-Adressbuch |
 | Sperrliste | Sperrliste des Systems | eigene Liste der App (Einstellungen › Gesperrte Nummern); gilt nur für Anrufe über die Rosenweg-Nummer |
 | Rechte | Adressbuch, Anrufprotokoll, Telefon | nur Mikrofon, Benachrichtigungen, Vollbild. Rechte aus früheren Versionen gibt die App ab Android 13 selbst zurück |
 | Anrufe | Android-Anruffenster | eigenes Anruffenster und Vollbild-Benachrichtigung in der App |
-| Einstellungen | gehören der Person, liegen über Rosenweg Gerät auf der Anlage – samt den gesperrten Nummern (Android-Sperrliste), die beim Abmelden am Telefon geleert werden. Dauert das Laden länger als einen Augenblick, steht solange ein Wartebildschirm | bleiben auf dem Handy |
-| Abmelden | Konto abgemeldet, Anrufliste gelöscht | im Menü oder im Portal; die App fragt regelmässig nach, ob der Zugang noch gilt |
+| Einstellungen | gehören der Person, liegen über Rosenweg Gerät auf der Anlage – samt den gesperrten Nummern (Android-Sperrliste), die beim Abmelden am Telefon geleert werden. Dauert das Laden länger als einen Augenblick, steht solange ein Wartebildschirm. Kurzwahl und Favoriten: Nextcloud der Person | in der Nextcloud der Person (`Persönlich/.rosenweg/`) |
+| Abmelden | Konto abgemeldet, Anrufliste gelöscht | Einstellungen › Telefonanlage oder im Portal; die App fragt regelmässig nach, ob der Zugang noch gilt |
 
 Auf dem eigenen Handy bittet die App um eine Ausnahme von der Akku-Optimierung, sonst beendet Android die Registrierung. Keepalive alle 45 s und Registrierung alle 10 Minuten, damit eine tote Verbindung schnell auffällt.
 

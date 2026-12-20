@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - Rosenweg
+Überarbeitung nach Plan Rosenweg/Website docs/plans/telefon-app-ueberarbeitung.md (Entscheide Stefan 20.12.2026).
+### Geändert
+- Einstellungen: gemeinsamer Rosenweg-Abschnitt oben; Telefonanlage (Anmelden/Abmelden, SIP von Hand) aus dem Menü in die Einstellungen; Seltenes unter „Weitere Einstellungen“, nichts entfernt
+- Menü: Ansicht, Spaltenzahl, Über und „Mehr Apps“ entfernt (Über steht in den Einstellungen)
+- Tabs ändern ohne Neustart der App
+### Neu
+- Kontakte: Abschnitt „Rosenweg“ (Verzeichnis der Anlage) auf eigenen Handys; Aufforderung, Rosenweg Kontakte zu installieren
+- Favoriten direkt im Telefon setzen, synchron über die Nextcloud der Person (auch Rosenweg-Nummern und Kurzwahl)
+- Gesperrte Nummern gehören auf geteilten Telefonen der Person (aus phone#27), Wartebildschirm beim Laden
+- Problem melden (commons-rosenweg cloud 0.19.0)
+### Behoben
+- Eigene Sperrliste auf privaten Handys war in den Einstellungen nicht erreichbar
+
 ## [1.11.1] - 2026-02-01
 ### Changed
 - Updated translations
