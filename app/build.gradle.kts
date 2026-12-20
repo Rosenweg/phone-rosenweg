@@ -149,9 +149,9 @@ configurations.configureEach {
 
 dependencies {
     // Rosenweg Updater (ohne Geraet: alle Rosenweg-Apps aus dem Katalog der Anlage aktualisieren), nur foss
-    "fossImplementation"("ch.rosenweg4303:updater:0.2.0")
+    "fossImplementation"("ch.rosenweg4303:updater:0.2.1")
     // Anmeldung auf dem eigenen Handy: gemeinsamer Anmeldeschirm (Karte oder Rosenweg-Konto)
-    implementation("ch.rosenweg4303:cloud:0.18.0")
+    implementation("ch.rosenweg4303:cloud:0.18.2")
     implementation(libs.fossify.commons)
     // Rosenweg: Sipdroid-Kern (GPLv3 + ADDITIONAL_TERMS, siehe sipdroid/ADDITIONAL_TERMS.txt)
     implementation(project(":sipdroid"))
