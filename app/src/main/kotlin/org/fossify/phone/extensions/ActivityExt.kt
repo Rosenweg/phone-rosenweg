@@ -18,6 +18,11 @@ import org.fossify.commons.models.contacts.Contact
 import org.fossify.phone.activities.SimpleActivity
 
 fun SimpleActivity.handleGenericContactClick(contact: Contact) {
+    // Rosenweg 1.14: Eintraege des Rosenweg-Verzeichnisses haben keine Kontaktseite - immer anrufen
+    if (org.fossify.phone.helpers.RosenwegVerzeichnis.istRosenweg(contact)) {
+        startCallWithConfirmationCheck(contact)
+        return
+    }
     when (config.onContactClick) {
         ON_CLICK_CALL_CONTACT -> startCallWithConfirmationCheck(contact)
         ON_CLICK_VIEW_CONTACT -> startContactDetailsIntent(contact)
@@ -25,12 +30,20 @@ fun SimpleActivity.handleGenericContactClick(contact: Contact) {
 }
 
 fun SimpleActivity.launchCreateNewContactIntent() {
-    // Rosenweg: auf privaten Handys in Rosenweg Kontakte (speichert nur in die Nextcloud)
+    // Rosenweg: auf privaten Handys in Rosenweg Kontakte (speichert nur in die Nextcloud); fehlt die
+    // App, zur Installation auffordern (Entscheid Stefan 20.12.2026)
+    if (org.fossify.phone.helpers.NurNextcloud.auffordernFallsNoetig(this)) return
     launchActivityIntent(org.fossify.phone.helpers.NurNextcloud.neuerKontakt(this))
 }
 
 // handle private contacts differently, only Simple Contacts Pro can open them
 fun Activity.startContactDetailsIntent(contact: Contact) {
+    if (org.fossify.phone.helpers.RosenwegVerzeichnis.istRosenweg(contact)) {
+        org.fossify.phone.helpers.RosenwegVerzeichnis.zeigen(this, contact) { nummer ->
+            (this as? SimpleActivity)?.startCallWithConfirmationCheck(nummer, contact.getNameToDisplay())
+        }
+        return
+    }
     val simpleContacts = "ch.rosenweg4303.contacts"
     val simpleContactsDebug = "org.fossify.contacts.debug"
     val isPrivateContact = contact.rawId > FIRST_CONTACT_ID

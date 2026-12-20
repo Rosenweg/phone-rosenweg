@@ -30,7 +30,9 @@ import org.fossify.phone.extensions.config
 import org.fossify.phone.extensions.handleGenericContactClick
 import org.fossify.phone.extensions.setupWithContacts
 import org.fossify.phone.extensions.startContactDetailsIntent
+import org.fossify.phone.helpers.FavoritenAbgleich
 import org.fossify.phone.helpers.NurNextcloud
+import org.fossify.phone.helpers.RosenwegVerzeichnis
 import org.fossify.phone.interfaces.RefreshItemsListener
 
 class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerFragment<MyViewPagerFragment.LettersInnerBinding>(context, attributeSet),
@@ -83,7 +85,12 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
                     allContacts.sort()
                 }
             }
-            val favorites = contacts.filter { it.starred == 1 } as ArrayList<Contact>
+            // Rosenweg 1.14: eigene Kontakte mit Stern (Nextcloud) und Rosenweg-Nummern aus der Favoriten-Datei
+            val bekannte = contacts + RosenwegVerzeichnis.kontakte(context)
+            val favorites = ArrayList<Contact>().apply {
+                addAll(contacts.filter { it.starred == 1 && !FavoritenAbgleich.istRosenwegNummer(context, it) })
+                addAll(FavoritenAbgleich.rosenwegFavoriten(context, bekannte))
+            }
 
             allContacts = if (activity!!.config.isCustomOrderSelected) {
                 sortByCustomOrder(favorites)
@@ -122,8 +129,8 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
             val z = NurNextcloud.zustand(context)
             activity?.runOnUiThread {
                 binding.fragmentPlaceholder.text = if (z == NurNextcloud.Zustand.VERBUNDEN) {
-                    "Noch keine Favoriten. Markiere Kontakte in Rosenweg Kontakte mit dem Stern, dann " +
-                        "erscheinen sie hier."
+                    "Noch keine Favoriten. Halte im Kontakte-Tab einen Eintrag gedrückt und tippe auf " +
+                        "«Favorit». Deine Favoriten sind auf allen Rosenweg-Telefonen gleich."
                 } else {
                     NurNextcloud.leerText(z)
                 }

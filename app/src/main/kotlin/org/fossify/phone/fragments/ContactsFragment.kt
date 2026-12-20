@@ -29,13 +29,17 @@ import org.fossify.phone.extensions.handleGenericContactClick
 import org.fossify.phone.extensions.launchCreateNewContactIntent
 import org.fossify.phone.extensions.setupWithContacts
 import org.fossify.phone.extensions.startContactDetailsIntent
+import org.fossify.phone.helpers.AbschnittDekoration
 import org.fossify.phone.helpers.NurNextcloud
+import org.fossify.phone.helpers.RosenwegVerzeichnis
+import org.fossify.phone.helpers.kontakteAbschnitt
 import org.fossify.phone.interfaces.RefreshItemsListener
 
 class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerFragment<MyViewPagerFragment.LettersInnerBinding>(context, attributeSet),
     RefreshItemsListener {
     private lateinit var binding: FragmentLettersLayoutBinding
     private var allContacts = ArrayList<Contact>()
+    private var sucheAktiv = false
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -87,7 +91,13 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
 
     override fun refreshItems(invalidate: Boolean, callback: (() -> Unit)?) {
         val privateCursor = context?.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true)
-        NurNextcloud.kontakte(context) { contacts ->
+        NurNextcloud.kontakte(context) { eigene ->
+            // Rosenweg 1.14: privat oben das Rosenweg-Verzeichnis (Anlage), darunter die eigenen Kontakte
+            val rosenweg = RosenwegVerzeichnis.kontakte(context)
+            val contacts = ArrayList<Contact>(rosenweg.size + eigene.size).apply {
+                addAll(rosenweg)
+                addAll(eigene)
+            }
             allContacts = contacts
 
             if (NurNextcloud.lokaleZeigen(context, context.baseConfig.ignoredContactSources)) {
@@ -101,7 +111,21 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
 
             activity?.runOnUiThread {
                 gotContacts(contacts)
+                // Privat ohne Rosenweg Kontakte: Aufforderung oben, auch wenn das Verzeichnis die Liste fuellt
+                val fehlt = NurNextcloud.aktiv(context) && !NurNextcloud.kontakteAppDa(context)
+                binding.fragmentHinweis.apply {
+                    beVisibleIf(fehlt && allContacts.isNotEmpty())
+                    text = NurNextcloud.HOLEN_TEXT
+                    setOnClickListener { activity?.let { NurNextcloud.kontakteAppHolen(it) } }
+                }
                 callback?.invoke()
+            }
+        }
+        // Im Hintergrund bei der Anlage nachsehen; bei neuer Fassung die Liste neu aufbauen
+        val app = context.applicationContext
+        if (RosenwegVerzeichnis.aktiv(app)) {
+            ensureBackgroundThread {
+                if (RosenwegVerzeichnis.aktualisieren(app)) activity?.runOnUiThread { refreshItems() }
             }
         }
     }
@@ -137,6 +161,12 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
                 ).apply {
                     binding.fragmentList.adapter = this
                 }
+                if (NurNextcloud.aktiv(context)) {
+                    binding.fragmentList.addItemDecoration(AbschnittDekoration(context) { pos ->
+                        val liste = (binding.fragmentList.adapter as? ContactsAdapter)?.contacts
+                        if (sucheAktiv || liste == null) null else kontakteAbschnitt(liste, pos)
+                    })
+                }
 
                 if (context.areSystemAnimationsEnabled) {
                     binding.fragmentList.scheduleLayoutAnimation()
@@ -171,6 +201,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
     }
 
     override fun onSearchClosed() {
+        sucheAktiv = false
         binding.fragmentPlaceholder.beVisibleIf(allContacts.isEmpty())
         (binding.fragmentList.adapter as? ContactsAdapter)?.updateItems(allContacts)
         setupLetterFastScroller(allContacts)
@@ -178,6 +209,7 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
 
     override fun onSearchQueryChanged(text: String) {
         val fixedText = text.trim().replace("\\s+".toRegex(), " ")
+        sucheAktiv = fixedText.isNotEmpty()
         val shouldNormalize = fixedText.normalizeString() == fixedText
         val filtered = allContacts.filter { contact ->
             getProperText(contact.getNameToDisplay(), shouldNormalize).contains(fixedText, true) ||

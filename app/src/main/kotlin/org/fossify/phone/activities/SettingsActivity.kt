@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Menu
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.isVisible
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.fossify.commons.activities.ManageBlockedNumbersActivity
@@ -15,7 +16,9 @@ import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beGoneIf
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getFontSizeText
+import org.fossify.commons.extensions.applyColorFilter
 import org.fossify.commons.extensions.getProperPrimaryColor
+import org.fossify.commons.extensions.getProperTextColor
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.updateTextColors
@@ -25,6 +28,8 @@ import org.fossify.commons.helpers.FONT_SIZE_LARGE
 import org.fossify.commons.helpers.FONT_SIZE_MEDIUM
 import org.fossify.commons.helpers.FONT_SIZE_SMALL
 import org.fossify.commons.helpers.NavigationIcon
+import org.fossify.commons.helpers.RosenwegEinstellungen
+import org.fossify.commons.R as CR
 import org.fossify.commons.helpers.ON_CLICK_CALL_CONTACT
 import org.fossify.commons.helpers.ON_CLICK_VIEW_CONTACT
 import org.fossify.commons.helpers.TAB_CALL_HISTORY
@@ -42,7 +47,10 @@ import org.fossify.phone.dialogs.ManageVisibleTabsDialog
 import org.fossify.phone.extensions.canLaunchAccountsConfiguration
 import org.fossify.phone.extensions.config
 import org.fossify.phone.extensions.launchAccountsConfiguration
+import org.fossify.phone.extensions.launchAbout
+import org.fossify.phone.helpers.PersoenlichesKonto
 import org.fossify.phone.helpers.RecentsHelper
+import org.fossify.phone.helpers.TelefonKonto
 import org.fossify.phone.models.RecentCall
 import java.util.Locale
 import kotlin.system.exitProcess
@@ -87,6 +95,36 @@ class SettingsActivity : SimpleActivity() {
             setupEdgeToEdge(padBottomSystem = listOf(settingsNestedScrollview))
             setupMaterialScrollListener(binding.settingsNestedScrollview, binding.settingsAppbar)
         }
+        // Rosenweg: gemeinsamer Abschnitt (Konto, Updates, Problem melden, Über) ganz oben
+        RosenwegEinstellungen.einbinden(this, binding.settingsHolder) { launchAbout() }
+        setupWeitere()
+    }
+
+    /** Rosenweg: Konto an der Telefonanlage (vorher im Menue); SIP von Hand nur ohne Rosenweg Geraet. */
+    private fun setupTelefonKonto() {
+        val geraet = PersoenlichesKonto.geraetDa(this)
+        binding.apply {
+            settingsRwKonto.text = TelefonKonto.stand(this@SettingsActivity)
+            settingsRwKontoHolder.setOnClickListener {
+                TelefonKonto.antippen(this@SettingsActivity) {
+                    settingsRwKonto.text = TelefonKonto.stand(this@SettingsActivity)
+                }
+            }
+            settingsRwSipKontoHolder.beGoneIf(geraet)
+            settingsRwSipKontoHolder.setOnClickListener { TelefonKonto.sipKontoVonHand(this@SettingsActivity) }
+            settingsRwSipdroidHolder.setOnClickListener { TelefonKonto.sipdroidInfo(this@SettingsActivity) }
+        }
+    }
+
+    /** Rosenweg: Seltenes unter "Weitere Einstellungen", eingeklappt (nichts entfernt). */
+    private fun setupWeitere() {
+        binding.settingsWeitereHolder.setOnClickListener {
+            val auf = !binding.settingsWeitereInhalt.isVisible
+            binding.settingsWeitereInhalt.isVisible = auf
+            binding.settingsWeiterePfeil.setImageResource(
+                if (auf) CR.drawable.ic_chevron_up_vector else CR.drawable.ic_chevron_down_vector
+            )
+        }
     }
 
     override fun onResume() {
@@ -94,18 +132,7 @@ class SettingsActivity : SimpleActivity() {
         setupTopAppBar(binding.settingsAppbar, NavigationIcon.Arrow)
 
         setupCustomizeColors()
-        // Rosenweg Updater nur in der foss-Fassung (Play: keine Selbst-Installation); Aufruf per Name
-        binding.settingsRwUpdatesHolder.beGoneIf(org.fossify.phone.helpers.PersoenlichesKonto.playFassung(this))
-        binding.settingsRwUpdatesHolder.setOnClickListener {
-            try {
-                val k = Class.forName("ch.rosenweg4303.updater.RosenwegUpdater")
-                val pruefen = k.methods.first { it.name == "jetztPruefen" && it.parameterCount == 1 }
-                pruefen.invoke(k.getField("INSTANCE").get(null), this)
-            } catch (e: Exception) {
-                android.util.Log.w("RosenwegUpdates", "Updates pruefen", e)
-                toast(org.fossify.commons.R.string.unknown_error_occurred)
-            }
-        }
+        setupTelefonKonto()
         setupUseEnglish()
         setupLanguage()
         setupManageBlockedNumbers()
@@ -132,10 +159,10 @@ class SettingsActivity : SimpleActivity() {
         updateTextColors(binding.settingsHolder)
 
         binding.apply {
+            settingsWeiterePfeil.applyColorFilter(getProperTextColor())
             arrayOf(
-                settingsColorCustomizationSectionLabel,
-                settingsGeneralSettingsLabel,
-                settingsStartupLabel,
+                settingsTelefonLabel,
+                settingsAnzeigeLabel,
                 settingsCallsLabel,
                 settingsDialpadSectionLabel,
                 settingsMigrationSectionLabel
@@ -175,11 +202,10 @@ class SettingsActivity : SimpleActivity() {
     private fun privatAusblenden() {
         if (!org.fossify.phone.helpers.Betriebsart.privat(this)) return
         binding.apply {
+            // Gesperrte Nummern bleiben sichtbar: privat fuehren sie zur eigenen Sperrliste
             arrayOf(
-                settingsManageBlockedNumbersHolder,
                 settingsDisableSwipeToAnswerHolder,
                 settingsAlwaysShowFullscreenHolder,
-                settingsMigrationDivider,
                 settingsMigrationSectionLabel,
                 settingsExportCallsHolder,
                 settingsImportCallsHolder,

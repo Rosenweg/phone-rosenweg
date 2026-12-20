@@ -158,7 +158,7 @@ object NurNextcloud {
     fun leerAktion(a: Activity, z: Zustand) {
         try {
             when (z) {
-                Zustand.KEINE_APP -> a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(APPS_SEITE)))
+                Zustand.KEINE_APP -> kontakteAppHolen(a)
                 Zustand.NICHT_VERBUNDEN ->
                     a.packageManager.getLaunchIntentForPackage(KONTAKTE_APP)?.let { a.startActivity(it) }
                 Zustand.VERBUNDEN -> a.startActivity(neuerKontakt(a))
@@ -166,6 +166,41 @@ object NurNextcloud {
         } catch (e: Exception) {
             Log.w(TAG, "Aktion: ${e.javaClass.simpleName}")
         }
+    }
+
+    /**
+     * Rosenweg 1.14 (Entscheid Stefan 20.12.2026): Fuer eigene Kontakte zu Rosenweg Kontakte
+     * auffordern. Play-Fassung: Play-Eintrag; sonst die Apps-Seite (Installation dort, danach
+     * haelt der Rosenweg Updater die App aktuell).
+     */
+    fun kontakteAppHolen(a: Activity) {
+        val ziel = if (PersoenlichesKonto.playFassung(a)) "market://details?id=$KONTAKTE_APP" else APPS_SEITE
+        try {
+            a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ziel)))
+        } catch (e: Exception) {
+            Log.w(TAG, "Rosenweg Kontakte holen: ${e.javaClass.simpleName}")
+            val web = "https://play.google.com/store/apps/details?id=$KONTAKTE_APP"
+            a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web)))
+        }
+    }
+
+    /** Text der Aufforderung oben im Kontakte-Tab (privat, Rosenweg Kontakte fehlt). */
+    const val HOLEN_TEXT =
+        "Für deine eigenen Kontakte brauchst du die App Rosenweg Kontakte. Antippen zum Installieren."
+
+    /**
+     * Fehlt Rosenweg Kontakte? Dann Aufforderung statt Aktion (Neuer Kontakt, Stern auf einem
+     * eigenen Kontakt). true = Aufforderung gezeigt, Aufrufer bricht ab.
+     */
+    fun auffordernFallsNoetig(a: Activity): Boolean {
+        if (!aktiv(a) || kontakteAppDa(a)) return false
+        androidx.appcompat.app.AlertDialog.Builder(a)
+            .setTitle("Rosenweg Kontakte")
+            .setMessage("Eigene Kontakte und ihre Favoriten verwaltet die App Rosenweg Kontakte. Jetzt installieren?")
+            .setPositiveButton("Installieren") { _, _ -> kontakteAppHolen(a) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+        return true
     }
 
     /**

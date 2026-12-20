@@ -17,14 +17,10 @@ import android.widget.Toast
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.snackbar.Snackbar
 import me.grantland.widget.AutofitHelper
-import org.fossify.commons.dialogs.ChangeViewTypeDialog
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.PermissionRequiredDialog
-import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.*
-import org.fossify.commons.models.FAQItem
-import org.fossify.commons.models.RadioItem
 import org.fossify.commons.models.contacts.Contact
 import org.fossify.phone.BuildConfig
 import org.fossify.phone.R
@@ -67,7 +63,10 @@ class MainActivity : SimpleActivity() {
         setContentView(binding.root)
         appLaunched(BuildConfig.APPLICATION_ID)
         // Rosenweg (Regel 7): Einstellungen der angemeldeten Person von der Anlage
-        AnlageEinstellungen.abgleichen(this) { recreate() }
+        // Dauert das laenger als einen Augenblick, liegt solange ein Wartebildschirm darueber
+        // (Grundsatz Stefan 6.12.2026). Nach recreate() nicht nochmals.
+        if (savedInstanceState == null) org.fossify.phone.helpers.Warteschirm.abgleichen(this) { recreate() }
+        else AnlageEinstellungen.abgleichen(this, uebernommen = { recreate() })
         setupOptionsMenu()
         refreshMenuItems()
         setupEdgeToEdge(padBottomImeAndSystem = listOf(binding.mainTabsHolder))
@@ -120,7 +119,8 @@ class MainActivity : SimpleActivity() {
         super.onResume()
         if (storedShowTabs != config.showTabs) {
             config.lastUsedViewPagerPage = 0
-            System.exit(0)
+            // Rosenweg 1.14: Seiten neu aufbauen statt die App zu beenden
+            recreate()
             return
         }
 
@@ -130,8 +130,9 @@ class MainActivity : SimpleActivity() {
             ch.rosenweg4303.cloud.RosenwegAnmeldeSchirm.zeigenFallsNoetig(this)
         ) return
         zugangHolenFallsNoetig()
+        favoritenAbgleichen()
         updateMenuColors()
-        refreshMenuItems()   // Rosenweg: "Mit Rosenweg anmelden" / "Abmelden" nach dem Ruecksprung
+        refreshMenuItems()
         // einmal pro Start fragen (nicht bei jedem Zurueckkehren aus dem Dialog)
         var akkuOffen = false
         if (!akkuGefragt) {
@@ -230,16 +231,6 @@ class MainActivity : SimpleActivity() {
             findItem(R.id.filter).isVisible =
                 currentFragment != getRecentsFragment() && !Betriebsart.privat(this@MainActivity)
             findItem(R.id.create_new_contact).isVisible = currentFragment == getContactsFragment()
-            findItem(R.id.change_view_type).isVisible = currentFragment == getFavoritesFragment()
-            findItem(R.id.column_count).isVisible = currentFragment == getFavoritesFragment() && config.viewType == VIEW_TYPE_GRID
-            findItem(R.id.more_apps_from_us).isVisible = resources.getBoolean(R.bool.is_google_play_build)
-            // Rosenweg: Zugangsdaten von Hand nur auf privaten Telefonen (ohne Rosenweg Geraet)
-            findItem(R.id.rosenweg_sip_konto).isVisible = !PersoenlichesKonto.geraetDa(this@MainActivity)
-            findItem(R.id.rosenweg_anmelden).apply {
-                isVisible = !PersoenlichesKonto.geraetDa(this@MainActivity)
-                title = PersoenlichesKonto.privatNummer(this@MainActivity)
-                    ?.let { "Abmelden (Rosenweg $it)" } ?: getString(R.string.rosenweg_anmelden)
-            }
         }
     }
 
@@ -265,18 +256,30 @@ class MainActivity : SimpleActivity() {
                     R.id.create_new_contact -> launchCreateNewContactIntent()
                     R.id.sort -> showSortingDialog(showCustomSorting = getCurrentFragment() is FavoritesFragment)
                     R.id.filter -> showFilterDialog()
-                    R.id.more_apps_from_us -> launchMoreAppsFromUsIntent()
                     R.id.settings -> launchSettings()
-                    R.id.change_view_type -> changeViewType()
-                    R.id.column_count -> changeColumnCount()
-                    R.id.about -> launchAbout()
-                    R.id.rosenweg_sipdroid_info -> sipdroidInfo()
-                    R.id.rosenweg_anmelden -> rosenwegAnmelden()
-                    R.id.rosenweg_sip_konto -> startActivity(Intent(this@MainActivity, org.sipdroid.sipua.ui.Settings::class.java))
                     else -> return@setOnMenuItemClickListener false
                 }
                 return@setOnMenuItemClickListener true
             }
+        }
+    }
+
+    private var favoritenGeholt = false
+
+    /**
+     * Rosenweg 1.14: Favoriten und Kurzwahl mit der Nextcloud der Person abgleichen, einmal pro
+     * Start. Privat vorher den Nextcloud-Zugang der Anmeldung holen (falls noch keiner da ist).
+     */
+    private fun favoritenAbgleichen() {
+        if (favoritenGeholt) return
+        val privatAngemeldet = Betriebsart.privat(this) && ch.rosenweg4303.cloud.RosenwegAnmeldung.angemeldet(this)
+        if (!Betriebsart.geteilt(this) && !privatAngemeldet) return
+        favoritenGeholt = true
+        val los = { org.fossify.phone.helpers.FavoritenAbgleich.abgleichen(this) { refreshFragments() } }
+        if (privatAngemeldet) {
+            ch.rosenweg4303.cloud.NextcloudZugang.nachholenFallsNoetig(this) { fehler -> if (fehler == null) los() }
+        } else {
+            los()
         }
     }
 
@@ -302,47 +305,6 @@ class MainActivity : SimpleActivity() {
                 refreshMenuItems()
             }
         }.start()
-    }
-
-    private fun rosenwegAnmelden() {
-        val nummer = org.fossify.phone.helpers.PersoenlichesKonto.privatNummer(this)
-        if (nummer == null) {
-            startActivity(Intent(this, ch.rosenweg4303.cloud.RosenwegAnmeldeSchirm::class.java))
-            return
-        }
-        org.fossify.commons.dialogs.ConfirmationDialog(this, message = "Rosenweg Telefon abmelden? Deine Nummer $nummer klingelt dann nicht mehr auf diesem Handy.") {
-            val app = applicationContext
-            Thread {
-                org.fossify.phone.helpers.RosenwegAnmeldung.abmelden(app)
-                runOnUiThread {
-                    toast("Abgemeldet")
-                    refreshMenuItems()
-                }
-            }.start()
-        }
-    }
-
-    private fun changeColumnCount() {
-        val items = ArrayList<RadioItem>()
-        for (i in 1..CONTACTS_GRID_MAX_COLUMNS_COUNT) {
-            items.add(RadioItem(i, resources.getQuantityString(R.plurals.column_counts, i, i)))
-        }
-
-        val currentColumnCount = config.contactsGridColumnCount
-        RadioGroupDialog(this, ArrayList(items), currentColumnCount) {
-            val newColumnCount = it as Int
-            if (currentColumnCount != newColumnCount) {
-                config.contactsGridColumnCount = newColumnCount
-                getFavoritesFragment()?.columnCountChanged()
-            }
-        }
-    }
-
-    private fun changeViewType() {
-        ChangeViewTypeDialog(this) {
-            refreshMenuItems()
-            getFavoritesFragment()?.refreshItems()
-        }
     }
 
     private fun updateMenuColors() {
@@ -723,38 +685,7 @@ class MainActivity : SimpleActivity() {
      * Rosenweg: Hinweise des Sipdroid-Kerns (ADDITIONAL_TERMS.txt, Punkt 1: aus dem Menue der
      * Hauptansicht erreichbar, Text unveraendert, Ergaenzungen nur am Ende).
      */
-    private fun sipdroidInfo() {
-        val text = getString(org.sipdroid.sipua.R.string.sipdroid_about).replace("\\n", "\n") + SIPDROID_ROSENWEG
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle(R.string.rosenweg_sipdroid_info)
-            .setMessage(text)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-    }
 
-    private val SIPDROID_ROSENWEG = "\n\n────────────\n" +
-        "Rosenweg Telefon\n" +
-        "Telefoniert mit dem SIP-Kern von Android SIP / Sipdroid (Kopie aus Rosenweg Gerät) " +
-        "über das persönliche Konto der angemeldeten Person an der Rosenweg-Anlage.\n" +
-        "Quellcode: github.com/Rosenweg · Übersicht: rosenweg4303.ch/apps.html"
-
-    private fun launchAbout() {
-        val licenses = LICENSE_GLIDE or LICENSE_INDICATOR_FAST_SCROLL or LICENSE_AUTOFITTEXTVIEW
-
-        val faqItems = arrayListOf(
-            FAQItem(R.string.faq_1_title, R.string.faq_1_text),
-            FAQItem(R.string.faq_2_title, R.string.faq_2_text),
-            FAQItem(R.string.faq_3_title, R.string.faq_3_text),
-            FAQItem(R.string.faq_9_title_commons, R.string.faq_9_text_commons)
-        )
-
-        if (resources.getBoolean(R.bool.is_google_play_build)) {
-            faqItems.add(FAQItem(R.string.faq_2_title_commons, R.string.faq_2_text_commons))
-            faqItems.add(FAQItem(R.string.faq_6_title_commons, R.string.faq_6_text_commons))
-        }
-
-        startAboutActivity(R.string.app_name, licenses, BuildConfig.VERSION_NAME, faqItems, true)
-    }
 
     private fun showSortingDialog(showCustomSorting: Boolean) {
         ChangeSortingDialog(this, showCustomSorting) {
@@ -797,6 +728,8 @@ class MainActivity : SimpleActivity() {
     fun cacheContacts() {
         val privateCursor = getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true)
         org.fossify.phone.helpers.NurNextcloud.kontakte(this, getAll = true) { contacts ->
+            // Rosenweg 1.14: Namen aus dem Rosenweg-Verzeichnis auch in Anrufliste und Favoriten
+            contacts.addAll(0, org.fossify.phone.helpers.RosenwegVerzeichnis.kontakte(this))
             if (org.fossify.phone.helpers.NurNextcloud.lokaleZeigen(this, config.ignoredContactSources)) {
                 val privateContacts = MyContactsContentProvider.getContacts(this, privateCursor)
                 if (privateContacts.isNotEmpty()) {
