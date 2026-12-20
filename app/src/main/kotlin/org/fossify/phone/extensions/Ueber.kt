@@ -5,6 +5,7 @@ import org.fossify.commons.helpers.LICENSE_AUTOFITTEXTVIEW
 import org.fossify.commons.helpers.LICENSE_GLIDE
 import org.fossify.commons.helpers.LICENSE_INDICATOR_FAST_SCROLL
 import org.fossify.commons.models.FAQItem
+import org.fossify.commons.R as CR
 import org.fossify.phone.BuildConfig
 import org.fossify.phone.R
 
@@ -19,12 +20,12 @@ fun BaseSimpleActivity.launchAbout() {
         FAQItem(R.string.faq_1_title, R.string.faq_1_text),
         FAQItem(R.string.faq_2_title, R.string.faq_2_text),
         FAQItem(R.string.faq_3_title, R.string.faq_3_text),
-        FAQItem(org.fossify.commons.R.string.faq_9_title_commons, org.fossify.commons.R.string.faq_9_text_commons)
+        FAQItem(CR.string.faq_9_title_commons, CR.string.faq_9_text_commons)
     )
 
-    if (resources.getBoolean(org.fossify.commons.R.bool.is_google_play_build)) {
-        faqItems.add(FAQItem(org.fossify.commons.R.string.faq_2_title_commons, org.fossify.commons.R.string.faq_2_text_commons))
-        faqItems.add(FAQItem(org.fossify.commons.R.string.faq_6_title_commons, org.fossify.commons.R.string.faq_6_text_commons))
+    if (resources.getBoolean(CR.bool.is_google_play_build)) {
+        faqItems.add(FAQItem(CR.string.faq_2_title_commons, CR.string.faq_2_text_commons))
+        faqItems.add(FAQItem(CR.string.faq_6_title_commons, CR.string.faq_6_text_commons))
     }
 
     startAboutActivity(R.string.app_name, licenses, BuildConfig.VERSION_NAME, faqItems, true)

@@ -179,12 +179,14 @@ object NurNextcloud {
             a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ziel)))
         } catch (e: Exception) {
             Log.w(TAG, "Rosenweg Kontakte holen: ${e.javaClass.simpleName}")
-            a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$KONTAKTE_APP")))
+            val web = "https://play.google.com/store/apps/details?id=$KONTAKTE_APP"
+            a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web)))
         }
     }
 
     /** Text der Aufforderung oben im Kontakte-Tab (privat, Rosenweg Kontakte fehlt). */
-    const val HOLEN_TEXT = "Für deine eigenen Kontakte brauchst du die App Rosenweg Kontakte. Antippen zum Installieren."
+    const val HOLEN_TEXT =
+        "Für deine eigenen Kontakte brauchst du die App Rosenweg Kontakte. Antippen zum Installieren."
 
     /**
      * Fehlt Rosenweg Kontakte? Dann Aufforderung statt Aktion (Neuer Kontakt, Stern auf einem

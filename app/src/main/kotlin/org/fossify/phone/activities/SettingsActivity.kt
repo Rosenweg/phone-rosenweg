@@ -29,6 +29,7 @@ import org.fossify.commons.helpers.FONT_SIZE_MEDIUM
 import org.fossify.commons.helpers.FONT_SIZE_SMALL
 import org.fossify.commons.helpers.NavigationIcon
 import org.fossify.commons.helpers.RosenwegEinstellungen
+import org.fossify.commons.R as CR
 import org.fossify.commons.helpers.ON_CLICK_CALL_CONTACT
 import org.fossify.commons.helpers.ON_CLICK_VIEW_CONTACT
 import org.fossify.commons.helpers.TAB_CALL_HISTORY
@@ -105,7 +106,9 @@ class SettingsActivity : SimpleActivity() {
         binding.apply {
             settingsRwKonto.text = TelefonKonto.stand(this@SettingsActivity)
             settingsRwKontoHolder.setOnClickListener {
-                TelefonKonto.antippen(this@SettingsActivity) { settingsRwKonto.text = TelefonKonto.stand(this@SettingsActivity) }
+                TelefonKonto.antippen(this@SettingsActivity) {
+                    settingsRwKonto.text = TelefonKonto.stand(this@SettingsActivity)
+                }
             }
             settingsRwSipKontoHolder.beGoneIf(geraet)
             settingsRwSipKontoHolder.setOnClickListener { TelefonKonto.sipKontoVonHand(this@SettingsActivity) }
@@ -119,7 +122,7 @@ class SettingsActivity : SimpleActivity() {
             val auf = !binding.settingsWeitereInhalt.isVisible
             binding.settingsWeitereInhalt.isVisible = auf
             binding.settingsWeiterePfeil.setImageResource(
-                if (auf) org.fossify.commons.R.drawable.ic_chevron_up_vector else org.fossify.commons.R.drawable.ic_chevron_down_vector
+                if (auf) CR.drawable.ic_chevron_up_vector else CR.drawable.ic_chevron_down_vector
             )
         }
     }

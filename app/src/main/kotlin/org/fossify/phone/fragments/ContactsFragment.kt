@@ -32,6 +32,7 @@ import org.fossify.phone.extensions.startContactDetailsIntent
 import org.fossify.phone.helpers.AbschnittDekoration
 import org.fossify.phone.helpers.NurNextcloud
 import org.fossify.phone.helpers.RosenwegVerzeichnis
+import org.fossify.phone.helpers.kontakteAbschnitt
 import org.fossify.phone.interfaces.RefreshItemsListener
 
 class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPagerFragment<MyViewPagerFragment.LettersInnerBinding>(context, attributeSet),
@@ -110,42 +111,23 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
 
             activity?.runOnUiThread {
                 gotContacts(contacts)
-                hinweisSetzen()
+                // Privat ohne Rosenweg Kontakte: Aufforderung oben, auch wenn das Verzeichnis die Liste fuellt
+                val fehlt = NurNextcloud.aktiv(context) && !NurNextcloud.kontakteAppDa(context)
+                binding.fragmentHinweis.apply {
+                    beVisibleIf(fehlt && allContacts.isNotEmpty())
+                    text = NurNextcloud.HOLEN_TEXT
+                    setOnClickListener { activity?.let { NurNextcloud.kontakteAppHolen(it) } }
+                }
                 callback?.invoke()
             }
         }
-        verzeichnisNachsehen()
-    }
-
-    /** Im Hintergrund bei der Anlage nachsehen; bei neuer Fassung die Liste neu aufbauen. */
-    private fun verzeichnisNachsehen() {
+        // Im Hintergrund bei der Anlage nachsehen; bei neuer Fassung die Liste neu aufbauen
         val app = context.applicationContext
-        if (!RosenwegVerzeichnis.aktiv(app)) return
-        ensureBackgroundThread {
-            if (RosenwegVerzeichnis.aktualisieren(app)) activity?.runOnUiThread { refreshItems() }
+        if (RosenwegVerzeichnis.aktiv(app)) {
+            ensureBackgroundThread {
+                if (RosenwegVerzeichnis.aktualisieren(app)) activity?.runOnUiThread { refreshItems() }
+            }
         }
-    }
-
-    /** Privat ohne Rosenweg Kontakte: Aufforderung oben, auch wenn das Verzeichnis die Liste fuellt. */
-    private fun hinweisSetzen() {
-        val fehlt = NurNextcloud.aktiv(context) && !NurNextcloud.kontakteAppDa(context)
-        binding.fragmentHinweis.apply {
-            beVisibleIf(fehlt && allContacts.isNotEmpty())
-            text = NurNextcloud.HOLEN_TEXT
-            setOnClickListener { activity?.let { NurNextcloud.kontakteAppHolen(it) } }
-        }
-    }
-
-    /** Abschnittstitel, wenn Rosenweg-Eintraege und eigene Kontakte zusammen in der Liste stehen. */
-    private fun abschnittTitel(pos: Int): String? {
-        if (sucheAktiv) return null
-        val liste = (binding.fragmentList.adapter as? ContactsAdapter)?.contacts ?: return null
-        val k = liste.getOrNull(pos) ?: return null
-        val vorher = liste.getOrNull(pos - 1)
-        val rosenweg = RosenwegVerzeichnis.istRosenweg(k)
-        if (vorher != null && RosenwegVerzeichnis.istRosenweg(vorher) == rosenweg) return null
-        if (!liste.any { RosenwegVerzeichnis.istRosenweg(it) }) return null
-        return if (rosenweg) "Rosenweg" else "Meine Kontakte"
     }
 
     private fun gotContacts(contacts: ArrayList<Contact>) {
@@ -180,7 +162,10 @@ class ContactsFragment(context: Context, attributeSet: AttributeSet) : MyViewPag
                     binding.fragmentList.adapter = this
                 }
                 if (NurNextcloud.aktiv(context)) {
-                    binding.fragmentList.addItemDecoration(AbschnittDekoration(context, ::abschnittTitel))
+                    binding.fragmentList.addItemDecoration(AbschnittDekoration(context) { pos ->
+                        val liste = (binding.fragmentList.adapter as? ContactsAdapter)?.contacts
+                        if (sucheAktiv || liste == null) null else kontakteAbschnitt(liste, pos)
+                    })
                 }
 
                 if (context.areSystemAnimationsEnabled) {

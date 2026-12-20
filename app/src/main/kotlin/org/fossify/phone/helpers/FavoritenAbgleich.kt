@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.util.Log
 import ch.rosenweg4303.cloud.Ablage
 import ch.rosenweg4303.cloud.Hochladen
@@ -38,6 +39,7 @@ object FavoritenAbgleich {
     private const val LISTE = "liste"
     private const val GEAENDERT = "geaendert"
     private const val VERZOEGERUNG_MS = 3000L
+    private const val NICHT_GEFUNDEN = 404
     private const val KONTAKTE_PROVIDER = "content://ch.rosenweg4303.commons.contactsprovider"
 
     /** Kontoname des Rosenweg-Verzeichnisses im Adressbuch geteilter Telefone (Rosenweg Geraet). */
@@ -63,9 +65,12 @@ object FavoritenAbgleich {
     fun liste(c: Context): List<Eintrag> = try {
         val a = JSONArray(prefs(c).getString(LISTE, "[]"))
         (0 until a.length()).mapNotNull { i ->
-            a.optJSONObject(i)?.let { Eintrag(it.optString("nummer"), it.optString("name")) }?.takeIf { it.nummer.isNotEmpty() }
+            a.optJSONObject(i)
+                ?.let { Eintrag(it.optString("nummer"), it.optString("name")) }
+                ?.takeIf { it.nummer.isNotEmpty() }
         }
     } catch (e: org.json.JSONException) {
+        Log.w(TAG, "Liste kaputt", e)
         emptyList()
     }
 
@@ -120,14 +125,18 @@ object FavoritenAbgleich {
     /** Favoriten-Tab: Rosenweg-Nummern der Liste als Eintraege (Name aus [bekannte], sonst gespeichert). */
     fun rosenwegFavoriten(c: Context, bekannte: List<Contact>): List<Contact> =
         liste(c).mapIndexed { i, e ->
-            bekannte.firstOrNull { k -> istRosenwegNummer(c, k) && k.phoneNumbers.any { norm(it.value) == norm(e.nummer) } }
+            bekannte.firstOrNull { k -> istRosenwegNummer(c, k) && hatNummer(k, e.nummer) }
                 ?.copy(starred = 1)
                 ?: Contact(
                     id = -2_000_000 - i, contactId = -2_000_000 - i, firstName = e.name.ifEmpty { e.nummer },
-                    phoneNumbers = arrayListOf(PhoneNumber(e.nummer, ContactsContract.CommonDataKinds.Phone.TYPE_CUSTOM, "Rosenweg", norm(e.nummer), true)),
+                    phoneNumbers = arrayListOf(
+                        PhoneNumber(e.nummer, Phone.TYPE_CUSTOM, "Rosenweg", norm(e.nummer), true)
+                    ),
                     source = RosenwegVerzeichnis.QUELLE, starred = 1,
                 )
         }
+
+    private fun hatNummer(k: Contact, nummer: String) = k.phoneNumbers.any { norm(it.value) == norm(nummer) }
 
     private fun speichern(c: Context, l: List<Eintrag>) {
         val a = JSONArray()
@@ -140,7 +149,8 @@ object FavoritenAbgleich {
     private fun spaeterSenden(c: Context) {
         val app = c.applicationContext
         hand.removeCallbacksAndMessages(senden)
-        hand.postAtTime({ Thread { hochladen(app) }.start() }, senden, android.os.SystemClock.uptimeMillis() + VERZOEGERUNG_MS)
+        val wann = android.os.SystemClock.uptimeMillis() + VERZOEGERUNG_MS
+        hand.postAtTime({ Thread { hochladen(app) }.start() }, senden, wann)
     }
 
     /**
@@ -177,7 +187,7 @@ object FavoritenAbgleich {
         try {
             dav.herunterladen(datei(c), tmp)
         } catch (e: NextcloudFehler) {
-            if (e.code == 404) {
+            if (e.code == NICHT_GEFUNDEN) {
                 if (prefs(c).getLong(GEAENDERT, 0L) > 0L || c.config.speedDial.isNotEmpty()) hochladen(c)
                 return false
             }

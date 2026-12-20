@@ -28,6 +28,7 @@ import org.fossify.commons.interfaces.StartReorderDragListener
 import org.fossify.commons.models.contacts.Contact
 import org.fossify.commons.views.MyRecyclerView
 import org.fossify.phone.R
+import org.fossify.commons.R as CR
 import org.fossify.phone.activities.MainActivity
 import org.fossify.phone.activities.SimpleActivity
 import org.fossify.phone.extensions.areMultipleSIMsAvailable
@@ -98,18 +99,22 @@ class ContactsAdapter(
             findItem(R.id.cab_create_shortcut).title = activity.getString(R.string.create_shortcut)
             findItem(R.id.cab_create_shortcut).isVisible = isOneItemSelected && isOreoPlus()
             findItem(R.id.cab_view_details).isVisible = isOneItemSelected
-            // Rosenweg 1.14: Stern direkt im Telefon (Favoriten liegen in der Nextcloud der Person)
-            findItem(R.id.cab_favorit).apply {
-                val k = getSelectedItems().firstOrNull()
-                isVisible = isOneItemSelected && k != null
-                val ist = k != null && FavoritenAbgleich.istFavorit(activity, k)
-                setTitle(if (ist) R.string.rosenweg_favorit_entfernen else R.string.rosenweg_favorit)
-                setIcon(if (ist) org.fossify.commons.R.drawable.ic_star_vector else org.fossify.commons.R.drawable.ic_star_outline_vector)
-            }
             findItem(R.id.cab_block_unblock_contact).isVisible = isOneItemSelected && isNougatPlus() && !privat
             getCabBlockContactTitle { title ->
                 findItem(R.id.cab_block_unblock_contact).title = title
             }
+        }
+        favoritMenue(menu)
+    }
+
+    /** Rosenweg 1.14: Stern direkt im Telefon (Favoriten liegen in der Nextcloud der Person). */
+    private fun favoritMenue(menu: Menu) {
+        menu.findItem(R.id.cab_favorit).apply {
+            val k = getSelectedItems().firstOrNull()
+            isVisible = isOneItemSelected() && k != null
+            val ist = k != null && FavoritenAbgleich.istFavorit(activity, k)
+            setTitle(if (ist) R.string.rosenweg_favorit_entfernen else R.string.rosenweg_favorit)
+            setIcon(if (ist) CR.drawable.ic_star_vector else CR.drawable.ic_star_outline_vector)
         }
     }
 

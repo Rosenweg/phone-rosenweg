@@ -29,7 +29,8 @@ object TelefonKonto {
             a.startActivity(Intent(a, ch.rosenweg4303.cloud.RosenwegAnmeldeSchirm::class.java))
             return
         }
-        ConfirmationDialog(a, message = "Rosenweg Telefon abmelden? Deine Nummer $nummer klingelt dann nicht mehr auf diesem Handy.") {
+        val frage = "Rosenweg Telefon abmelden? Deine Nummer $nummer klingelt dann nicht mehr auf diesem Handy."
+        ConfirmationDialog(a, message = frage) {
             val app = a.applicationContext
             Thread {
                 RosenwegAnmeldung.abmelden(app)
