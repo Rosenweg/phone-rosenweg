@@ -245,6 +245,7 @@ object PersoenlichesKonto {
     }
 
     internal fun privatVergessen(ctx: Context) {
+        RosenwegVerzeichnis.vergessen(ctx)
         val app = ctx.applicationContext
         arbeit.submit {
             // vergessen() raeumt Server/Port nur bei VERWALTET weg - der Zugang war ganz von uns

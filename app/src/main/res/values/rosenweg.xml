@@ -6,4 +6,9 @@
     <string name="rosenweg_sipdroid_info" translatable="false">Über Android SIP / Sipdroid</string>
     <string name="rosenweg_kontakte_recht" translatable="false">Rosenweg-Kontakte lesen</string>
     <string name="rosenweg_kontakte_recht_text" translatable="false">Kontakte aus Rosenweg Kontakte lesen (nur Rosenweg-Apps).</string>
+    <!-- Einstellungen (Überarbeitung 1.14, Entscheid Stefan 20.12.2026) -->
+    <string name="rosenweg_anzeige" translatable="false">Anzeige</string>
+    <string name="rosenweg_weitere_einstellungen" translatable="false">Weitere Einstellungen</string>
+    <string name="rosenweg_weitere_einstellungen_text" translatable="false">Sprache, Datum, Tabs, Wählfeld, Anrufliste sichern</string>
+    <string name="rosenweg_telefonanlage" translatable="false">Telefonanlage</string>
 </resources>

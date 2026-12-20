@@ -25,40 +25,8 @@
         android:title="@string/clear_call_history"
         app:showAsAction="never" />
     <item
-        android:id="@+id/change_view_type"
-        android:icon="@drawable/ic_change_view_vector"
-        android:title="@string/change_view_type"
-        app:showAsAction="ifRoom" />
-    <item
-        android:id="@+id/column_count"
-        android:icon="@drawable/ic_column_count_vector"
-        android:title="@string/column_count"
-        app:showAsAction="never" />
-    <item
         android:id="@+id/settings"
         android:icon="@drawable/ic_settings_cog_vector"
         android:title="@string/settings"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/rosenweg_anmelden"
-        android:title="@string/rosenweg_anmelden"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/rosenweg_sip_konto"
-        android:title="@string/rosenweg_sip_konto"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/rosenweg_sipdroid_info"
-        android:title="@string/rosenweg_sipdroid_info"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/about"
-        android:icon="@drawable/ic_info_vector"
-        android:title="@string/about"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/more_apps_from_us"
-        android:icon="@drawable/ic_google_play_vector"
-        android:title="@string/more_fossify_apps"
         app:showAsAction="never" />
 </menu>
