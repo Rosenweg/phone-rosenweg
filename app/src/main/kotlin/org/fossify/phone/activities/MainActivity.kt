@@ -127,6 +127,7 @@ class MainActivity : SimpleActivity() {
             ch.rosenweg4303.cloud.RosenwegAnmeldeSchirm.zeigenFallsNoetig(this)
         ) return
         zugangHolenFallsNoetig()
+        favoritenAbgleichen()
         updateMenuColors()
         refreshMenuItems()
         // einmal pro Start fragen (nicht bei jedem Zurueckkehren aus dem Dialog)
@@ -257,6 +258,25 @@ class MainActivity : SimpleActivity() {
                 }
                 return@setOnMenuItemClickListener true
             }
+        }
+    }
+
+    private var favoritenGeholt = false
+
+    /**
+     * Rosenweg 1.14: Favoriten und Kurzwahl mit der Nextcloud der Person abgleichen, einmal pro
+     * Start. Privat vorher den Nextcloud-Zugang der Anmeldung holen (falls noch keiner da ist).
+     */
+    private fun favoritenAbgleichen() {
+        if (favoritenGeholt) return
+        val privatAngemeldet = Betriebsart.privat(this) && ch.rosenweg4303.cloud.RosenwegAnmeldung.angemeldet(this)
+        if (!Betriebsart.geteilt(this) && !privatAngemeldet) return
+        favoritenGeholt = true
+        val los = { org.fossify.phone.helpers.FavoritenAbgleich.abgleichen(this) { refreshFragments() } }
+        if (privatAngemeldet) {
+            ch.rosenweg4303.cloud.NextcloudZugang.nachholenFallsNoetig(this) { fehler -> if (fehler == null) los() }
+        } else {
+            los()
         }
     }
 

@@ -38,6 +38,7 @@ object AnlageEinstellungen {
         "internal_storage", "folder", "path", "uri", "app_id", "first_", "initial", "version",
         "sideload", "rate", "donat", "hint", "shown", "_count", "password", "pin", "token", "secret",
         "sim", "contact_source", // SIM-Zuordnung und Kontaktkonten gehoeren zum Geraet
+        "speed_dial", // 1.14: Kurzwahl reist mit den Favoriten ueber die Nextcloud (FavoritenAbgleich)
     )
 
     fun istGeraetebezogen(schluessel: String): Boolean {

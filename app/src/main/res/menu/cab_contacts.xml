@@ -14,6 +14,11 @@
         android:title="@string/call_from_sim_2"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/cab_favorit"
+        android:icon="@drawable/ic_star_outline_vector"
+        android:title="@string/rosenweg_favorit"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/cab_delete"
         android:icon="@drawable/ic_delete_vector"
         android:showAsAction="always"

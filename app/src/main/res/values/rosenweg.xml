@@ -11,4 +11,6 @@
     <string name="rosenweg_weitere_einstellungen" translatable="false">Weitere Einstellungen</string>
     <string name="rosenweg_weitere_einstellungen_text" translatable="false">Sprache, Datum, Tabs, Wählfeld, Anrufliste sichern</string>
     <string name="rosenweg_telefonanlage" translatable="false">Telefonanlage</string>
+    <string name="rosenweg_favorit" translatable="false">Favorit</string>
+    <string name="rosenweg_favorit_entfernen" translatable="false">Aus Favoriten entfernen</string>
 </resources>
