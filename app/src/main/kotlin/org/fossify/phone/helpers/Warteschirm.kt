@@ -64,7 +64,7 @@ object Warteschirm {
         val blau = Color.parseColor(AnmeldeOberflaeche.BLAU)
         val logo = o.dp(a, LOGO_DP)
         val rand = o.dp(a, RAND_DP)
-        val zeile = o.schrittZeile(a, "Deine Einstellungen werden geladen")
+        val zeile = o.schrittZeile(a, "Ihre Einstellungen werden geladen")
         o.schrittStand(zeile, AnmeldeOberflaeche.LAEUFT, null)
         val spalte = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL

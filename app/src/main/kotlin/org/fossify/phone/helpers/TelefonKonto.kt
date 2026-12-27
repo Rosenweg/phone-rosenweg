@@ -16,7 +16,7 @@ object TelefonKonto {
     /** Stand fuer die Zeile "Telefonanlage" in den Einstellungen. */
     fun stand(c: Context): String {
         if (PersoenlichesKonto.geraetDa(c)) return "Angemeldet über Rosenweg Gerät"
-        PersoenlichesKonto.privatNummer(c)?.let { return "Deine Nummer $it · antippen zum Abmelden" }
+        PersoenlichesKonto.privatNummer(c)?.let { return "Ihre Nummer $it · antippen zum Abmelden" }
         if (PersoenlichesKonto.manuellDa(c)) return "SIP-Konto von Hand eingerichtet"
         return "Nicht angemeldet · antippen zum Anmelden"
     }
@@ -29,7 +29,7 @@ object TelefonKonto {
             a.startActivity(Intent(a, ch.rosenweg4303.cloud.RosenwegAnmeldeSchirm::class.java))
             return
         }
-        val frage = "Rosenweg Telefon abmelden? Deine Nummer $nummer klingelt dann nicht mehr auf diesem Handy."
+        val frage = "Rosenweg Telefon abmelden? Ihre Nummer $nummer klingelt dann nicht mehr auf diesem Handy."
         ConfirmationDialog(a, message = frage) {
             val app = a.applicationContext
             Thread {

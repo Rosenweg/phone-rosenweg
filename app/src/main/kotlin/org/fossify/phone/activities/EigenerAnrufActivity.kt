@@ -86,7 +86,7 @@ class EigenerAnrufActivity : SimpleActivity() {
 
     private fun annehmen() {
         handlePermission(PERMISSION_RECORD_AUDIO) { erlaubt ->
-            if (!erlaubt) toast("Ohne Mikrofon-Recht hört dich niemand")
+            if (!erlaubt) toast("Ohne Mikrofon-Recht hört Sie niemand")
             EigenerAnruf.annehmen()
         }
     }

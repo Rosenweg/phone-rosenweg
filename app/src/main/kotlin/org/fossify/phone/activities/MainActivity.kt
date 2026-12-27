@@ -293,7 +293,7 @@ class MainActivity : SimpleActivity() {
         val app = applicationContext
         Thread {
             val meldung = try {
-                "Angemeldet mit deiner Nummer ${org.fossify.phone.helpers.RosenwegAnmeldung.zugangHolen(app)}"
+                "Angemeldet mit Ihrer Nummer ${org.fossify.phone.helpers.RosenwegAnmeldung.zugangHolen(app)}"
             } catch (e: org.fossify.phone.helpers.RosenwegAnmeldung.Fehler) {
                 e.message ?: "Anmeldung fehlgeschlagen"
             } catch (e: Exception) {
