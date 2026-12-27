@@ -57,7 +57,7 @@ object EigeneSperrliste {
             .setPositiveButton("Nummer hinzufügen") { _, _ -> hinzufuegenDialog(a) }
             .setNegativeButton(org.fossify.commons.R.string.close, null)
         if (liste.isEmpty()) {
-            b.setMessage("Keine Nummer gesperrt. Gesperrt wird nur, wer dich über deine Rosenweg-Nummer anruft – " +
+            b.setMessage("Keine Nummer gesperrt. Gesperrt wird nur, wer Sie über Ihre Rosenweg-Nummer anruft – " +
                 "Anrufe über die SIM regelt die Telefon-App des Handys.")
         } else {
             b.setItems(liste.toTypedArray()) { _, i ->

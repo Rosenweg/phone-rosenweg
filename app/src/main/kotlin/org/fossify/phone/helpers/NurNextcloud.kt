@@ -139,11 +139,11 @@ object NurNextcloud {
 
     /** Erklaerung fuer eine leere Kontaktliste auf dem privaten Handy. */
     fun leerText(z: Zustand): String = when (z) {
-        Zustand.KEINE_APP -> "Hier erscheinen deine Kontakte aus der Rosenweg-Nextcloud – nicht das Telefonbuch " +
+        Zustand.KEINE_APP -> "Hier erscheinen Ihre Kontakte aus der Rosenweg-Nextcloud – nicht das Telefonbuch " +
             "des Handys. Dafür braucht es die App Rosenweg Kontakte. Wählen per Nummer geht auch ohne."
-        Zustand.NICHT_VERBUNDEN -> "Hier erscheinen deine Kontakte aus der Rosenweg-Nextcloud – nicht das " +
-            "Telefonbuch des Handys. Öffne Rosenweg Kontakte und melde dich dort an, dann sind sie auch hier."
-        Zustand.VERBUNDEN -> "In deinen Adressbüchern der Rosenweg-Nextcloud gibt es noch keine Kontakte mit " +
+        Zustand.NICHT_VERBUNDEN -> "Hier erscheinen Ihre Kontakte aus der Rosenweg-Nextcloud – nicht das " +
+            "Telefonbuch des Handys. Öffnen Sie Rosenweg Kontakte und melden Sie sich dort an, dann sind sie auch hier."
+        Zustand.VERBUNDEN -> "In Ihren Adressbüchern der Rosenweg-Nextcloud gibt es noch keine Kontakte mit " +
             "Telefonnummer. Das Telefonbuch des Handys wird hier nicht angezeigt."
     }
 
@@ -186,7 +186,7 @@ object NurNextcloud {
 
     /** Text der Aufforderung oben im Kontakte-Tab (privat, Rosenweg Kontakte fehlt). */
     const val HOLEN_TEXT =
-        "Für deine eigenen Kontakte brauchst du die App Rosenweg Kontakte. Antippen zum Installieren."
+        "Für Ihre eigenen Kontakte brauchen Sie die App Rosenweg Kontakte. Antippen zum Installieren."
 
     /**
      * Fehlt Rosenweg Kontakte? Dann Aufforderung statt Aktion (Neuer Kontakt, Stern auf einem

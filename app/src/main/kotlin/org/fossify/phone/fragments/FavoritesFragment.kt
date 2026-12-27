@@ -129,8 +129,8 @@ class FavoritesFragment(context: Context, attributeSet: AttributeSet) : MyViewPa
             val z = NurNextcloud.zustand(context)
             activity?.runOnUiThread {
                 binding.fragmentPlaceholder.text = if (z == NurNextcloud.Zustand.VERBUNDEN) {
-                    "Noch keine Favoriten. Halte im Kontakte-Tab einen Eintrag gedrückt und tippe auf " +
-                        "«Favorit». Deine Favoriten sind auf allen Rosenweg-Telefonen gleich."
+                    "Noch keine Favoriten. Halten Sie im Kontakte-Tab einen Eintrag gedrückt und tippen Sie auf " +
+                        "«Favorit». Ihre Favoriten sind auf allen Rosenweg-Telefonen gleich."
                 } else {
                     NurNextcloud.leerText(z)
                 }
