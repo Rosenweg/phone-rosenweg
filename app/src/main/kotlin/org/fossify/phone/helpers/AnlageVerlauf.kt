@@ -67,8 +67,8 @@ object AnlageVerlauf {
 
     /**
      * Rosenweg (26.11.2026): privates Handy - Verlauf direkt von der Anlage (PBX-API mit dem
-     * eigenen Zugang, letzte 90 Tage), hoechstens einmal pro Minute geholt. Voicemails werden
-     * hier nicht abgespielt (das geht nur ueber Rosenweg Geraet): als verpasst/angenommen.
+     * eigenen Zugang, letzte 90 Tage), hoechstens einmal pro Minute geholt. Persoenliche
+     * Voicemails lassen sich abspielen ([RosenwegAnmeldung.voicemailLaden]).
      * Blockiert: nur im Hintergrund aufrufen.
      */
     fun ladenPrivat(context: Context, contacts: List<Contact>): List<RecentCall> {
@@ -90,9 +90,10 @@ object AnlageVerlauf {
                 photoUri = "",
                 startTS = beginn,
                 duration = o.optInt("dauer"),
-                type = when (o.optString("richtung")) {
-                    "ausgehend" -> Calls.OUTGOING_TYPE
-                    "eingehend" -> Calls.INCOMING_TYPE
+                type = when {
+                    o.optBoolean("voicemail_audio") -> Calls.VOICEMAIL_TYPE
+                    o.optString("richtung") == "ausgehend" -> Calls.OUTGOING_TYPE
+                    o.optString("richtung") == "eingehend" -> Calls.INCOMING_TYPE
                     else -> Calls.MISSED_TYPE
                 },
                 simID = -1,
@@ -100,7 +101,7 @@ object AnlageVerlauf {
                 specificNumber = "",
                 specificType = "",
                 isUnknownNumber = nummer.isEmpty(),
-                anlageId = 0,   // keine Voicemail-Wiedergabe ueber die Geraete-App
+                anlageId = id,
                 voicemailText = o.optString("voicemail").takeIf { it != "null" }.orEmpty(),
             )
         }

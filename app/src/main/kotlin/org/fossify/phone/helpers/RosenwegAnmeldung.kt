@@ -31,6 +31,7 @@ import java.net.URL
 object RosenwegAnmeldung {
     private const val TAG = "RosenwegAnmeldung"
     private const val ANLAGE = "https://pbx.rosenweg4303.ch"
+    private const val AUFNAHME_TIMEOUT_MS = 30_000
 
     class Fehler(meldung: String) : Exception(meldung)
 
@@ -151,6 +152,30 @@ object RosenwegAnmeldung {
         } catch (e: Exception) {
             Log.i(TAG, "Verlauf der Anlage: ${e.javaClass.simpleName}")
             null
+        } finally {
+            v.disconnect()
+        }
+    }
+
+    /**
+     * Persoenliche Voicemail mit dem eigenen Zugang holen (blockierend) und nach [ziel] schreiben.
+     * Die Anlage gibt sie nur der Person, der sie gehoert. Wirft bei Fehlern.
+     */
+    fun voicemailLaden(c: Context, anlageId: Int, ziel: java.io.File) {
+        val zugang = PersoenlichesKonto.privatZugang(c) ?: throw Fehler("Nicht angemeldet")
+        val v = URL("$ANLAGE/api/telefon/voicemail/$anlageId").openConnection() as HttpURLConnection
+        try {
+            v.connectTimeout = 8000
+            v.readTimeout = AUFNAHME_TIMEOUT_MS
+            val basic = Base64.encodeToString("${zugang.first}:${zugang.second}".toByteArray(), Base64.NO_WRAP)
+            v.setRequestProperty("Authorization", "Basic $basic")
+            val problem = when (val status = v.responseCode) {
+                HttpURLConnection.HTTP_OK -> null
+                HttpURLConnection.HTTP_NOT_FOUND -> "Die Aufnahme gibt es nicht mehr"
+                else -> "Anlage nicht erreichbar ($status)"
+            }
+            if (problem != null) throw Fehler(problem)
+            v.inputStream.use { ein -> ziel.outputStream().use { ein.copyTo(it) } }
         } finally {
             v.disconnect()
         }
