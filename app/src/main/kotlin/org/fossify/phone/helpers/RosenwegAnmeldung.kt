@@ -31,6 +31,7 @@ import java.net.URL
 object RosenwegAnmeldung {
     private const val TAG = "RosenwegAnmeldung"
     private const val ANLAGE = "https://pbx.rosenweg4303.ch"
+    private const val AUFNAHME_TIMEOUT_MS = 30_000
 
     class Fehler(meldung: String) : Exception(meldung)
 
@@ -165,11 +166,15 @@ object RosenwegAnmeldung {
         val v = URL("$ANLAGE/api/telefon/voicemail/$anlageId").openConnection() as HttpURLConnection
         try {
             v.connectTimeout = 8000
-            v.readTimeout = 30000
+            v.readTimeout = AUFNAHME_TIMEOUT_MS
             val basic = Base64.encodeToString("${zugang.first}:${zugang.second}".toByteArray(), Base64.NO_WRAP)
             v.setRequestProperty("Authorization", "Basic $basic")
-            if (v.responseCode == 404) throw Fehler("Die Aufnahme gibt es nicht mehr")
-            if (v.responseCode != 200) throw Fehler("Anlage nicht erreichbar (${v.responseCode})")
+            val problem = when (val status = v.responseCode) {
+                HttpURLConnection.HTTP_OK -> null
+                HttpURLConnection.HTTP_NOT_FOUND -> "Die Aufnahme gibt es nicht mehr"
+                else -> "Anlage nicht erreichbar ($status)"
+            }
+            if (problem != null) throw Fehler(problem)
             v.inputStream.use { ein -> ziel.outputStream().use { ein.copyTo(it) } }
         } finally {
             v.disconnect()
