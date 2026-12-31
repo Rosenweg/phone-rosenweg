@@ -156,6 +156,26 @@ object RosenwegAnmeldung {
         }
     }
 
+    /**
+     * Persoenliche Voicemail mit dem eigenen Zugang holen (blockierend) und nach [ziel] schreiben.
+     * Die Anlage gibt sie nur der Person, der sie gehoert. Wirft bei Fehlern.
+     */
+    fun voicemailLaden(c: Context, anlageId: Int, ziel: java.io.File) {
+        val zugang = PersoenlichesKonto.privatZugang(c) ?: throw Fehler("Nicht angemeldet")
+        val v = URL("$ANLAGE/api/telefon/voicemail/$anlageId").openConnection() as HttpURLConnection
+        try {
+            v.connectTimeout = 8000
+            v.readTimeout = 30000
+            val basic = Base64.encodeToString("${zugang.first}:${zugang.second}".toByteArray(), Base64.NO_WRAP)
+            v.setRequestProperty("Authorization", "Basic $basic")
+            if (v.responseCode == 404) throw Fehler("Die Aufnahme gibt es nicht mehr")
+            if (v.responseCode != 200) throw Fehler("Anlage nicht erreichbar (${v.responseCode})")
+            v.inputStream.use { ein -> ziel.outputStream().use { ein.copyTo(it) } }
+        } finally {
+            v.disconnect()
+        }
+    }
+
     private fun post(url: String, typ: String, body: String, bearer: String?): Pair<Int, String> {
         val v = URL(url).openConnection() as HttpURLConnection
         try {

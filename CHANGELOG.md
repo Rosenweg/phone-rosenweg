@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - Rosenweg
+### Neu
+- Persönliche Voicemail auch auf dem eigenen Handy abspielen (bisher nur auf geteilten Telefonen); Knopf „Zurückrufen“ im Voicemail-Fenster
+
 ## [1.14.0] - Rosenweg
 Überarbeitung nach Plan Rosenweg/Website docs/plans/telefon-app-ueberarbeitung.md (Entscheide Stefan 20.12.2026).
 ### Geändert

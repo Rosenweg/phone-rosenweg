@@ -174,7 +174,9 @@ class RecentsFragment(
                         val recentCall = it as RecentCall
                         if (recentCall.type == android.provider.CallLog.Calls.VOICEMAIL_TYPE && recentCall.anlageId > 0) {
                             // Rosenweg: persoenliche Voicemail aus der Anlage anhoeren
-                            org.fossify.phone.dialogs.VoicemailDialog(activity as SimpleActivity, recentCall)
+                            org.fossify.phone.dialogs.VoicemailDialog(activity as SimpleActivity, recentCall) {
+                                activity?.startCallWithConfirmationCheck(recentCall.phoneNumber, recentCall.name)
+                            }
                         } else {
                             activity?.startCallWithConfirmationCheck(recentCall.phoneNumber, recentCall.name)
                         }
